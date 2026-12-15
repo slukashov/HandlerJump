@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.Tests.csproj" />
+  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.csproj" />
+  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.Rider.csproj" />
+</Solution>
