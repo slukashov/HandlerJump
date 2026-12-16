@@ -10,14 +10,20 @@
     <ItemGroup>
         <PackageReference Include="JetBrains.ReSharper.SDK" Version="$(SdkVersion)" PrivateAssets="all"/>
         <PackageReference Include="Wave" Version="$(WaveVersion)"/>
+        <PackageReference Update="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Providers\frameworks.xml">
+            <Generator></Generator>
+            <LogicalName>ReSharperPlugin.HandlerJump.frameworks.xml</LogicalName>
+        </EmbeddedResource>
     </ItemGroup>
 
     <ItemGroup>
         <Content Include="..\..\..\dependencies.json" PackagePath="" Pack="true" Visible="false"/>
         <Content Include="bin\$(AssemblyName)\$(Configuration)\$(AssemblyName).dll" PackagePath="dotFiles" Pack="true" Visible="false"/>
         <Content Include="bin\$(AssemblyName)\$(Configuration)\$(AssemblyName).pdb" PackagePath="dotFiles" Pack="true" Visible="false"/>
-
-        <!-- TODO: add additional assemblies -->
     </ItemGroup>
 
 </Project>

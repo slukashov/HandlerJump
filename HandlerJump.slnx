@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Solution items/">
+    <File Path="AGENTS.md" />
+    <File Path="README.md" />
+  </Folder>
   <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.Tests.csproj" />
   <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.csproj" />
   <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.Rider.csproj" />

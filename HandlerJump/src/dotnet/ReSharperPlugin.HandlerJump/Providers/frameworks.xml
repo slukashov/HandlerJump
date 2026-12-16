@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Framework descriptor table for HandlerJump.
+  To add a new library, add one or more <Mapping> elements inside a <Framework> block.
+
+  Attributes:
+    Framework/@assembly  — simple assembly name used to check if the library is referenced
+    Mapping/@dispatch    — fully-qualified interface (e.g. "MediatR.ISender")
+    Mapping/@method      — method name on that interface (e.g. "Send")
+    Handler/@clrName     — CLR name of the handler interface, backtick-notation for generics
+    Handler/@kind        — Handler | Consumer | Validator
+-->
+<Frameworks>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- MediatR                                                                 -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="MediatR">
+
+    <Mapping dispatch="MediatR.ISender" method="Send">
+      <Handler clrName="MediatR.IRequestHandler`1" kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="MediatR.IMediator" method="Send">
+      <Handler clrName="MediatR.IRequestHandler`1" kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="MediatR.IMediator" method="Publish">
+      <Handler clrName="MediatR.INotificationHandler`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="MediatR.IPublisher" method="Publish">
+      <Handler clrName="MediatR.INotificationHandler`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Mediator (source-gen)                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="Mediator">
+
+    <Mapping dispatch="Mediator.IMediator" method="Send">
+      <Handler clrName="Mediator.ICommandHandler`1" kind="Handler" />
+      <Handler clrName="Mediator.ICommandHandler`2" kind="Handler" />
+      <Handler clrName="Mediator.IQueryHandler`2"   kind="Handler" />
+      <Handler clrName="Mediator.IRequestHandler`1" kind="Handler" />
+      <Handler clrName="Mediator.IRequestHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Mediator.ISender" method="Send">
+      <Handler clrName="Mediator.ICommandHandler`1" kind="Handler" />
+      <Handler clrName="Mediator.ICommandHandler`2" kind="Handler" />
+      <Handler clrName="Mediator.IQueryHandler`2"   kind="Handler" />
+      <Handler clrName="Mediator.IRequestHandler`1" kind="Handler" />
+      <Handler clrName="Mediator.IRequestHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Mediator.IMediator" method="Publish">
+      <Handler clrName="Mediator.INotificationHandler`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- MassTransit                                                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="MassTransit">
+
+    <Mapping dispatch="MassTransit.IPublishEndpoint" method="Publish">
+      <Handler clrName="MassTransit.IConsumer`1" kind="Consumer" />
+    </Mapping>
+
+    <Mapping dispatch="MassTransit.ISendEndpoint" method="Send">
+      <Handler clrName="MassTransit.IConsumer`1" kind="Consumer" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Cortex.Mediator                                                         -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="Cortex.Mediator">
+
+    <Mapping dispatch="Cortex.Mediator.IMediator" method="SendCommandAsync">
+      <Handler clrName="Cortex.Mediator.ICommandHandler`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Cortex.Mediator.IMediator" method="SendQueryAsync">
+      <Handler clrName="Cortex.Mediator.IQueryHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Cortex.Mediator.IMediator" method="PublishAsync">
+      <Handler clrName="Cortex.Mediator.INotificationHandler`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- ConduitR (same interface shape as MediatR, different assembly)         -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="ConduitR">
+
+    <Mapping dispatch="ConduitR.IMediator" method="Send">
+      <Handler clrName="ConduitR.IRequestHandler`1" kind="Handler" />
+      <Handler clrName="ConduitR.IRequestHandler`2" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="ConduitR.IMediator" method="Publish">
+      <Handler clrName="ConduitR.INotificationHandler`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Heuristic fallback method names (CustomCqrsFallbackProvider)           -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <HeuristicDispatchMethods>
+    <Method name="Send" />
+    <Method name="SendAsync" />
+    <Method name="Dispatch" />
+    <Method name="DispatchAsync" />
+    <Method name="Query" />
+    <Method name="QueryAsync" />
+    <Method name="Publish" />
+    <Method name="PublishAsync" />
+    <Method name="Execute" />
+    <Method name="ExecuteAsync" />
+  </HeuristicDispatchMethods>
+
+</Frameworks>

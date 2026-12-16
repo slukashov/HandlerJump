@@ -1,15 +1,30 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net472</TargetFramework>
+        <TargetFramework>net8.0</TargetFramework>
         <AssemblyName>ReSharperPlugin.HandlerJump</AssemblyName>
         <RootNamespace>$(AssemblyName)</RootNamespace>
         <IsPackable>false</IsPackable>
         <DefineConstants>$(DefineConstants);RIDER</DefineConstants>
+        <NoWarn>$(NoWarn);CS8632;MSB3245;NU1608;NU1701;NU1603</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="JetBrains.Rider.SDK" Version="$(SdkVersion)"/>
+        <EmbeddedResource Include="Providers\frameworks.xml">
+            <Generator></Generator>
+            <LogicalName>ReSharperPlugin.HandlerJump.frameworks.xml</LogicalName>
+        </EmbeddedResource>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Lifetimes" Version="2026.3.2" />
+        <PackageReference Include="JetBrains.Rider.SDK" Version="2026.3.1">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Update="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
+        <PackageReference Include="JetBrains.NetFxBridge" Version="0.0.6" />
+        <PackageReference Include="System.Diagnostics.TraceSource" Version="4.3.0" />
     </ItemGroup>
 
 </Project>
