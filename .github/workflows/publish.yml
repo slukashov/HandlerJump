@@ -12,6 +12,8 @@ jobs:
   publish:
     name: Publish to JetBrains Marketplace
     runs-on: ubuntu-latest
+    env:
+      SIGNING_ENABLED: ${{ secrets.SIGNING_CERTIFICATE_CHAIN != '' && secrets.SIGNING_PRIVATE_KEY != '' }}
 
     defaults:
       run:
@@ -61,16 +63,10 @@ jobs:
           -PPluginVersion=${{ steps.version.outputs.value }}
           -PBuildConfiguration=Release
 
-      # Sign the plugin before publishing.
-      # Requires three repository secrets:
-      #   SIGNING_CERTIFICATE_CHAIN — PEM certificate chain
-      #   SIGNING_PRIVATE_KEY        — PEM private key
-      #   SIGNING_PRIVATE_KEY_PASSWORD — passphrase (leave empty if key has none)
-      # Generate with: https://plugins.jetbrains.com/docs/marketplace/plugin-signing.html
+      # Signing requires three repository secrets:
+      #   SIGNING_CERTIFICATE_CHAIN, SIGNING_PRIVATE_KEY, SIGNING_PRIVATE_KEY_PASSWORD
       - name: Sign plugin
-        if: >
-          secrets.SIGNING_CERTIFICATE_CHAIN != '' &&
-          secrets.SIGNING_PRIVATE_KEY != ''
+        if: env.SIGNING_ENABLED == 'true'
         run: >
           ./gradlew signPlugin
           -PPluginVersion=${{ steps.version.outputs.value }}
