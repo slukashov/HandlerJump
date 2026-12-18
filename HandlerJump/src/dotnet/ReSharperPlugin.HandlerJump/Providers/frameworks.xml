@@ -115,6 +115,22 @@
   </Framework>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- NServiceBus                                                             -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="NServiceBus">
+
+    <Mapping dispatch="NServiceBus.IMessageSession" method="Send">
+      <Handler clrName="NServiceBus.IHandleMessages`1"  kind="Handler" />
+      <Handler clrName="NServiceBus.IHandleTimeouts`1"  kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="NServiceBus.IMessageSession" method="Publish">
+      <Handler clrName="NServiceBus.IHandleMessages`1"  kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <!-- Rebus                                                                   -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <Framework assembly="Rebus">
