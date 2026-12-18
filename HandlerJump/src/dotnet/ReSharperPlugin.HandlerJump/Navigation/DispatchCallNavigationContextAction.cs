@@ -25,7 +25,7 @@ namespace ReSharperPlugin.HandlerJump.Navigation;
     Description = "Navigate to CQRS handlers, consumers, and validators for the message being dispatched.")]
 public sealed class DispatchCallNavigationContextAction : ContextActionBase
 {
-    private static readonly SubmenuAnchor TestsSubmenuAnchor =
+    private static readonly SubmenuAnchor _testsSubmenuAnchor =
         new(BulbMenuAnchors.PermanentItem, new RichText("Related Tests"));
 
     private readonly ICSharpContextActionDataProvider _provider;
@@ -61,7 +61,7 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
         {
             yield return new IntentionAction(
                 new NavAction(target),
-                new RichText($"Go to {target.Target.ShortName}"),
+                new RichText($"Go to {target.Target.ShortName} ({target.Target.Module.DisplayName})"),
                 CodeInsightsThemedIcons.InsightNavigate.Id,
                 BulbMenuAnchors.PermanentItem);
         }
@@ -70,9 +70,9 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
         {
             yield return new IntentionAction(
                 new NavAction(test),
-                new RichText($"Go to {test.Target.ShortName}"),
+                new RichText($"Go to {test.Target.ShortName} ({test.Target.Module.DisplayName})"),
                 CodeInsightsThemedIcons.InsightNavigate.Id,
-                new InvisibleAnchor(TestsSubmenuAnchor));
+                new InvisibleAnchor(_testsSubmenuAnchor));
         }
     }
 

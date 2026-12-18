@@ -8,13 +8,43 @@
   <description>
 <![CDATA[
 <p>
-  Instant navigation in .NET CQRS and message-driven codebases.<br/>
-  Press <b>Alt+Enter</b> (or right-click) on any <b>Send / Publish / InvokeAsync</b>
-  dispatch call to jump directly to the matching <b>Handler</b>, <b>Consumer</b>, or
-  <b>Validator</b>. Related test classes appear in a <b>Related Tests</b> sub-menu.
-  Press <b>Alt+Enter</b> on a handler class name to navigate back to the message type.
+  Instant navigation and discovery for .NET CQRS and message-driven codebases.
 </p>
-<p>Supported frameworks:</p>
+
+<h3>Features</h3>
+<ul>
+  <li>
+    <b>Dispatch call navigation</b> — press <b>Alt+Enter</b> on any
+    <code>Send()</code> / <code>Publish()</code> / <code>InvokeAsync()</code> call
+    to jump to the matching <b>Handler</b>, <b>Consumer</b>, or <b>Validator</b>.
+    Related test classes are grouped in a <b>Related Tests</b> sub-menu.
+  </li>
+  <li>
+    <b>Handler count inlay hints</b> — a dimmed inline hint shows
+    <code>// 2 handlers · 1 validator → OrderResult</code> next to every dispatch call.
+    Click the hint to navigate. Shows <code>// no handler</code> when no handler is found.
+  </li>
+  <li>
+    <b>Message type gutter icon</b> — a gutter icon appears on every
+    <code>class</code> / <code>record</code> that is used as a CQRS message.
+    Click to navigate to Handlers, Validators, or Dispatch Sites.
+  </li>
+  <li>
+    <b>Handler → message navigation</b> — press <b>Alt+Enter</b> on a handler class
+    name to navigate back to the message type, its dispatch sites, and related tests.
+  </li>
+  <li>
+    <b>Response type preview</b> — the inlay hint shows the response type with full
+    generic arguments (e.g. <code>→ IReadOnlyList&lt;OrderDto&gt;</code>).
+  </li>
+  <li>
+    <b>Dead Handler Warning</b> — a yellow gutter icon flags any handler class whose
+    message type is never dispatched in production code. Use <b>Alt+Enter</b> to
+    suppress with a <code>// HandlerJump disable DeadHandler</code> comment.
+  </li>
+</ul>
+
+<h3>Supported frameworks</h3>
 <ul>
   <li>MediatR (v11 &amp; v12+)</li>
   <li>Mediator (source-gen)</li>
@@ -22,7 +52,7 @@
   <li>MassTransit</li>
   <li>Cortex.Mediator</li>
   <li>ConduitR</li>
-  <li>FluentValidation (cross-cutting)</li>
+  <li>FluentValidation (cross-cutting validators)</li>
   <li>Custom CQRS dispatchers (heuristic fallback)</li>
 </ul>
 ]]>

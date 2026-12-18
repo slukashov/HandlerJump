@@ -12,6 +12,7 @@ using JetBrains.ReSharper.Feature.Services.Navigation.NavigationExtensions;
 using JetBrains.ReSharper.Feature.Services.Resources;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.CSharp.Tree;
+using JetBrains.ReSharper.Psi.Tree;
 using JetBrains.TextControl;
 using JetBrains.UI.RichText;
 using JetBrains.Util;
@@ -26,11 +27,16 @@ namespace ReSharperPlugin.HandlerJump.Navigation;
     Description = "Navigate to the CQRS message type handled by this class and its related tests.")]
 public sealed class HandlerClassNavigationContextAction : ContextActionBase
 {
-    private static readonly SubmenuAnchor TestsSubmenuAnchor =
+    private static readonly SubmenuAnchor _testsSubmenuAnchor =
         new(BulbMenuAnchors.PermanentItem, new RichText("Related Tests"));
+
+    private static readonly SubmenuAnchor _dispatchSitesAnchor =
+        new(BulbMenuAnchors.PermanentItem, new RichText("Dispatch sites"));
 
     private readonly ICSharpContextActionDataProvider _provider;
     private IReadOnlyList<NavigationTarget>? _targets;
+    private ITypeElement? _messageType;
+    private List<(IInvocationExpression Node, string Label)>? _dispatchSites;
 
     public HandlerClassNavigationContextAction(ICSharpContextActionDataProvider provider)
     {
@@ -52,24 +58,30 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
         if (classDecl?.IsValid() != true)
             return false;
 
-        // Only activate when caret is on the class name identifier — not inside method/field bodies.
-        // Without this guard, the action fires on every dispatch call inside a handler class,
-        // producing duplicate "Related Tests" entries alongside DispatchCallNavigationContextAction.
-        // GetSelectedElement<ICSharpIdentifier>() returns the identifier token the caret sits on.
-        // Comparing it to the class name node ensures we only fire when the user is on the class
-        // name, not inside method bodies (which would double-fire with DispatchCallContextAction).
         if (_provider.GetSelectedElement<ICSharpIdentifier>() != classDecl.NameIdentifier)
             return false;
 
         var module = classDecl.GetPsiModule();
         var navService = _provider.Solution.GetComponent<MessageNavigationService>();
+        navService.TryGetMessageTypeFromHandler(classDecl, module, out _messageType);
         _targets = navService.FindReverseTargets(classDecl, module);
-        return _targets.Count > 0;
+        if (_targets.Count == 0) return false;
+
+        if (_messageType != null)
+        {
+            var sites = navService.FindDispatchSites(_messageType, _provider.Solution);
+            _dispatchSites = sites
+                .Where(n => n.IsValid())
+                .Select(n => (n, DispatchSiteLabel(n)))
+                .ToList();
+        }
+
+        return true;
     }
 
     public override IEnumerable<IntentionAction> CreateBulbItems()
     {
-        if (_targets == null) yield break;
+        if (_targets == null || _messageType == null) yield break;
 
         foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
         {
@@ -86,12 +98,33 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
                 new NavAction(test.Target),
                 new RichText($"Go to {test.Target.ShortName}"),
                 CodeInsightsThemedIcons.InsightNavigate.Id,
-                new InvisibleAnchor(TestsSubmenuAnchor));
+                new InvisibleAnchor(_testsSubmenuAnchor));
+        }
+
+        if (_dispatchSites is { Count: > 0 })
+        {
+            foreach (var (node, label) in _dispatchSites)
+            {
+                yield return new IntentionAction(
+                    new NavToNodeAction(node, label),
+                    new RichText(label),
+                    CodeInsightsThemedIcons.InsightNavigate.Id,
+                    new InvisibleAnchor(_dispatchSitesAnchor));
+            }
         }
     }
 
     protected override Action<ITextControl> ExecutePsiTransaction(ISolution solution, IProgressIndicator progress)
         => _ => { };
+
+    private static string DispatchSiteLabel(IInvocationExpression node)
+    {
+        var method = node.GetContainingNode<ITypeMemberDeclaration>();
+        var file = node.GetSourceFile()?.DisplayName ?? string.Empty;
+        if (method != null)
+            return $"{method.DeclaredName} ({file})";
+        return file;
+    }
 
     private sealed class NavAction : IBulbAction
     {
@@ -107,6 +140,25 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
             var decls = _target.GetDeclarations();
             if (decls.Count > 0)
                 decls[0].NavigateToNode(activate: true);
+        }
+    }
+
+    private sealed class NavToNodeAction : IBulbAction
+    {
+        private readonly IInvocationExpression _node;
+
+        public string Text { get; }
+
+        public NavToNodeAction(IInvocationExpression node, string label)
+        {
+            _node = node;
+            Text = label;
+        }
+
+        public void Execute(ISolution solution, ITextControl textControl)
+        {
+            if (_node.IsValid())
+                _node.NavigateToNode(activate: true);
         }
     }
 }

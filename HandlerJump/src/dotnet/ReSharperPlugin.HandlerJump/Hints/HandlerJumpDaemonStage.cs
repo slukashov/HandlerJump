@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using JetBrains.Application.Settings;
+using JetBrains.ReSharper.Daemon.CSharp.Stages;
+using JetBrains.ReSharper.Feature.Services.CSharp.Daemon;
+using JetBrains.ReSharper.Feature.Services.Daemon;
+using JetBrains.TextControl.DocumentMarkup.Adornments.IntraTextAdornments;
+using JetBrains.ReSharper.Psi;
+using JetBrains.ReSharper.Psi.CSharp;
+using JetBrains.ReSharper.Psi.CSharp.Tree;
+using JetBrains.ReSharper.Psi.Tree;
+using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.DeadHandler;
+using ReSharperPlugin.HandlerJump.Providers;
+
+namespace ReSharperPlugin.HandlerJump.Hints;
+
+[DaemonStage(StagesBefore = new[] { typeof(GlobalFileStructureCollectorStage) })]
+public sealed class HandlerJumpDaemonStage : CSharpDaemonStageBase
+{
+    private readonly MessageNavigationService _navService;
+
+    public HandlerJumpDaemonStage(MessageNavigationService navService)
+    {
+        _navService = navService;
+    }
+
+    protected override IDaemonStageProcess? CreateProcess(
+        IDaemonProcess process,
+        IContextBoundSettingsStore settings,
+        DaemonProcessKind processKind,
+        ICSharpFile file)
+    {
+        if (processKind != DaemonProcessKind.VISIBLE_DOCUMENT)
+            return null;
+
+        var hintsEnabled = settings.GetValue<GeneralInlayHintsOptions, bool>(s => s.EnableInlayHints);
+        return new HandlerJumpDaemonStageProcess(process, file, _navService, hintsEnabled);
+    }
+}
+
+public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
+{
+    private readonly MessageNavigationService _navService;
+    private readonly bool _hintsEnabled;
+
+    public HandlerJumpDaemonStageProcess(
+        IDaemonProcess process,
+        ICSharpFile file,
+        MessageNavigationService navService,
+        bool hintsEnabled)
+        : base(process, file)
+    {
+        _navService = navService;
+        _hintsEnabled = hintsEnabled;
+    }
+
+    public override void Execute(Action<DaemonStageResult> committer)
+    {
+        var consumer = new FilteringHighlightingConsumer(
+            DaemonProcess.SourceFile,
+            (IFile)File,
+            DaemonProcess.ContextBoundSettingsStore);
+
+        File.ProcessThisAndDescendants(this, (IHighlightingConsumer)consumer);
+
+        committer(new DaemonStageResult(consumer.CollectHighlightings()));
+    }
+
+    public override void VisitClassDeclaration(
+        IClassDeclaration classDecl,
+        IHighlightingConsumer consumer)
+    {
+        TryAddGutterMark(classDecl, consumer);
+        TryAddDeadHandlerWarning(classDecl, consumer);
+    }
+
+    public override void VisitRecordDeclaration(
+        IRecordDeclaration recordDecl,
+        IHighlightingConsumer consumer)
+        => TryAddGutterMark(recordDecl, consumer);
+
+    private void TryAddDeadHandlerWarning(IClassDeclaration classDecl, IHighlightingConsumer consumer)
+    {
+        if (classDecl.NameIdentifier == null) return;
+
+        var module = classDecl.GetPsiModule();
+
+        // Skip test projects
+        if (module.Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) >= 0) return;
+
+        if (!_navService.TryGetMessageTypeFromHandler(classDecl, module, out var messageType) || messageType == null)
+            return;
+
+        // Check for suppress comment in the lines preceding the class declaration
+        if (HasSuppressComment(classDecl)) return;
+
+        var solution = classDecl.GetSolution();
+        var dispatchSites = _navService.FindDispatchSites(messageType, solution);
+        var hasProductionDispatch = dispatchSites.Any(site =>
+            site.GetPsiModule().Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) < 0);
+        if (hasProductionDispatch) return;
+
+        consumer.AddHighlighting(new DeadHandlerHighlighting(classDecl, messageType.ShortName));
+    }
+
+    private static bool HasSuppressComment(IClassDeclaration classDecl)
+    {
+        var node = classDecl.PrevSibling;
+        while (node != null)
+        {
+            if (node is ICommentNode comment &&
+                comment.GetText().Contains("HandlerJump disable DeadHandler"))
+                return true;
+
+            if (node is IWhitespaceNode || (node is ITokenNode && node.GetText() is "\r\n" or "\n" or "\r"))
+            {
+                node = node.PrevSibling;
+                continue;
+            }
+
+            break;
+        }
+        return false;
+    }
+
+    private void TryAddGutterMark(IClassLikeDeclaration typeDecl, IHighlightingConsumer consumer)
+    {
+        if (typeDecl.NameIdentifier == null) return;
+        if (typeDecl.DeclaredElement is not ITypeElement typeElement) return;
+
+        var module = typeDecl.GetPsiModule();
+        var targets = _navService.FindTargetsForMessageType(typeElement, module);
+        if (targets.Count == 0) return;
+
+        var solution = typeDecl.GetSolution();
+        consumer.AddHighlighting(new MessageTypeGutterHighlighting(typeDecl, solution));
+    }
+
+    public override void VisitInvocationExpression(
+        IInvocationExpression invocation,
+        IHighlightingConsumer consumer)
+    {
+        if (!_hintsEnabled) return;
+
+        var module = invocation.GetPsiModule();
+
+        if (!_navService.IsKnownDispatchCall(invocation, module))
+            return;
+
+        var targets = _navService.FindTargets(invocation, module);
+        if (targets.Count == 0)
+        {
+            consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
+            return;
+        }
+
+        var handlerCount = targets.Count(t => t.Kind is TargetKind.Handler or TargetKind.Consumer);
+        var validatorCount = targets.Count(t => t.Kind == TargetKind.Validator);
+
+        var parts = new List<string>();
+        if (handlerCount > 0)
+            parts.Add($"{handlerCount} handler{(handlerCount == 1 ? "" : "s")}");
+        if (validatorCount > 0)
+            parts.Add($"{validatorCount} validator{(validatorCount == 1 ? "" : "s")}");
+
+        // response type from first handler with 2-param response interface
+        var responseType = _navService.FindResponseType(invocation, module);
+        if (responseType != null)
+            parts.Add($"→ {responseType.GetPresentableName(CSharpLanguage.Instance)}");
+
+        if (parts.Count == 0)
+            return;
+
+        var hintText = $"// {string.Join(" · ", parts)}";
+        consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, hintText));
+    }
+}
