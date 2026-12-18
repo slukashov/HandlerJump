@@ -37,7 +37,7 @@ public sealed class SuppressDeadHandlerFix : QuickFixBase
         return textControl =>
         {
             var document = textControl.Document;
-            var line = document.GetCoordsByOffset(startOffset.Offset).Line;
+            var line = startOffset.ToDocumentCoords().Line;
             var lineStartOffsetInt = document.GetLineStartOffset(line);
             DocumentExtensions.InsertText(document, new DocumentOffset(document, lineStartOffsetInt), "// HandlerJump disable DeadHandler" + Environment.NewLine);
         };

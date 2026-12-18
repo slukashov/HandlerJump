@@ -103,7 +103,7 @@ jobs:
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/HandlerJump/CHANGELOG.md) for details.
 
             ### Install
-            - **JetBrains Marketplace** (recommended): search for *HandlerJump* in Rider's plugin manager
+            - [**JetBrains Marketplace**](https://plugins.jetbrains.com/plugin/37418-handlerjump--cqrs--message-bus-navigator)
             - **Manual**: download the ZIP below and install via *Settings → Plugins → ⚙️ → Install Plugin from Disk...*
           files: HandlerJump/output/${{ steps.zip.outputs.name }}
           draft: false
