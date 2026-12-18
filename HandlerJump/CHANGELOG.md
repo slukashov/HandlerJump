@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.2.0]
 
 ### Added
+- **No-handler gutter warning** — when a dispatch call is recognised but no handler exists, a yellow warning gutter icon appears with the tooltip *"No handler found for 'MessageTypeName'"*, making the gap explicit instead of silently invisible.
+- **"Create handler" quick-fix** — `Alt+Enter` on the warning icon scaffolds the missing handler class at the bottom of the current file, using the correct interface and method signature for the detected framework (MediatR, Mediator, MassTransit, NServiceBus, Rebus, Paramore.Brighter, Wolverine, Cortex.Mediator, ConduitR, or a generic fallback).
 - **NServiceBus support** — `IMessageSession.Send` navigates to `IHandleMessages<T>` and `IHandleTimeouts<T>` handlers; `IMessageSession.Publish` navigates to `IHandleMessages<T>` handlers.
 - **Rebus support** — `IBus.Send`, `IBus.Publish`, and `IBus.SendLocal` navigate to `Rebus.Handlers.IHandleMessages<T>` handlers.
 - **Paramore.Brighter support** — `IAmACommandProcessor.Send`, `SendAsync`, `Publish`, and `PublishAsync` navigate to both `IHandleRequests<T>` and `IHandleRequestsAsync<T>` handlers.

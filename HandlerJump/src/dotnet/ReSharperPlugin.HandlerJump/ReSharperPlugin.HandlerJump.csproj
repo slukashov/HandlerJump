@@ -8,7 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="JetBrains.ReSharper.SDK" Version="$(SdkVersion)" PrivateAssets="all"/>
+        <PackageReference Include="JetBrains.ReSharper.SDK" Version="2026.3.2" PrivateAssets="all" />
         <PackageReference Include="Wave" Version="$(WaveVersion)"/>
         <PackageReference Update="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     </ItemGroup>

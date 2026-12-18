@@ -23,6 +23,7 @@
     <ItemGroup>
         <Compile Remove="**/*.cs" />
         <Compile Include="ClrNameHelperTests.cs" />
+        <Compile Include="CreateHandlerScaffoldTests.cs" />
         <Compile Include="FrameworkDescriptorsTests.cs" />
         <Compile Include="SymbolLookupHelperFormatLabelTests.cs" />
         <None Include="DispatchCallNavigationAvailabilityTests.cs" />
