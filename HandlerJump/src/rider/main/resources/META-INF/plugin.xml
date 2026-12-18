@@ -53,6 +53,9 @@
   <li>Cortex.Mediator</li>
   <li>ConduitR</li>
   <li>FluentValidation (cross-cutting validators)</li>
+  <li>Rebus</li>
+  <li>NServiceBus</li>
+  <li>Paramore.Brighter</li>
   <li>Custom CQRS dispatchers (heuristic fallback)</li>
 </ul>
 ]]>

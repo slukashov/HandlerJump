@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.2.0]
+
+### Added
+- **NServiceBus support** — `IMessageSession.Send` navigates to `IHandleMessages<T>` and `IHandleTimeouts<T>` handlers; `IMessageSession.Publish` navigates to `IHandleMessages<T>` handlers.
+- **Rebus support** — `IBus.Send`, `IBus.Publish`, and `IBus.SendLocal` navigate to `Rebus.Handlers.IHandleMessages<T>` handlers.
+- **Paramore.Brighter support** — `IAmACommandProcessor.Send`, `SendAsync`, `Publish`, and `PublishAsync` navigate to both `IHandleRequests<T>` and `IHandleRequestsAsync<T>` handlers.
+
 ## [1.1.0]
 
 ### Added
