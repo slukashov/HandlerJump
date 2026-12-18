@@ -83,6 +83,41 @@ public class FrameworkDescriptorsTests
     }
 
     [Test]
+    public void MappingsNServiceBusIMessageSessionSend_MapsToIHandleMessagesAndTimeouts()
+    {
+        var mapping = FrameworkDescriptors.Mappings
+            .FirstOrDefault(m =>
+                m.Dispatch.InterfaceName == "NServiceBus.IMessageSession" &&
+                m.Dispatch.MethodName == "Send");
+
+        Assert.That(mapping.Dispatch, Is.Not.Null,
+            "Expected a mapping for NServiceBus.IMessageSession.Send");
+
+        var clrNames = mapping.Handlers.Select(h => h.ClrName).ToArray();
+        Assert.That(clrNames, Contains.Item("NServiceBus.IHandleMessages`1"),
+            "NServiceBus Send must include IHandleMessages`1");
+        Assert.That(clrNames, Contains.Item("NServiceBus.IHandleTimeouts`1"),
+            "NServiceBus Send must include IHandleTimeouts`1");
+        Assert.That(mapping.Handlers.All(h => h.Kind == TargetKind.Handler), Is.True);
+    }
+
+    [Test]
+    public void MappingsNServiceBusIMessageSessionPublish_MapsToIHandleMessages1()
+    {
+        var mapping = FrameworkDescriptors.Mappings
+            .FirstOrDefault(m =>
+                m.Dispatch.InterfaceName == "NServiceBus.IMessageSession" &&
+                m.Dispatch.MethodName == "Publish");
+
+        Assert.That(mapping.Dispatch, Is.Not.Null,
+            "Expected a mapping for NServiceBus.IMessageSession.Publish");
+
+        var clrNames = mapping.Handlers.Select(h => h.ClrName).ToArray();
+        Assert.That(clrNames, Contains.Item("NServiceBus.IHandleMessages`1"),
+            "NServiceBus Publish must include IHandleMessages`1");
+    }
+
+    [Test]
     public void MappingsRebusIBusSend_MapsToIHandleMessages1WithKindHandler()
     {
         var mapping = FrameworkDescriptors.Mappings
