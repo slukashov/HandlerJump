@@ -21,12 +21,19 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 
 - **One-Click Gutter Navigation** — Adds a clean gutter icon next to dispatch calls (`Send`, `Publish`, `InvokeAsync`, `DispatchAsync`, etc.) — no squiggly underlines, no noise.
 - **Smart Multi-Target Chooser** — Jumps immediately when there is a single handler, or opens a grouped Rider popup (**Handlers**, **Consumers**, **Validators**) when multiple targets exist.
+- **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
+- **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
+- **"No handler" Inline Warning** — When a dispatch call has no registered handler, the hint turns into a warning-coloured `// no handler` annotation so the gap is immediately visible.
+- **No-Handler Gutter Warning** — A yellow warning gutter icon appears next to any dispatch call whose message type has no handler, with the tooltip *"No handler found for 'MessageTypeName'"*.
+- **"Create handler" Quick-Fix** — `Alt+Enter` on the warning icon scaffolds the missing handler class at the bottom of the current file using the correct interface and method signature for the detected framework.
+- **Gutter Icon on Message Types** — A gutter icon is rendered on every `class` or `record` used as a CQRS message. Click to open a popup with **Handlers**, **Validators**, and **Dispatch Sites**.
+- **Dispatch Sites Sub-Menu** — The `Alt+Enter` popup on both handler classes and message types includes a *Dispatch sites* entry listing every call site that dispatches the message.
 - **FluentValidation Integration** — Automatically attaches matching `AbstractValidator<T>` and `IValidator<T>` classes to the same navigation popup.
 - **Bidirectional Navigation** — Click the reverse gutter icon on any handler, consumer, or validator class to jump back to the command/event definition or inspect all dispatch call sites.
 - **Test Class Discovery** — Finds `*Tests` / `*Spec` classes named after the message type or handler and surfaces them in the navigation popup.
 - **Zero-Overhead Detection** — Framework-specific providers only activate when the corresponding assembly is referenced by the project. Projects that don't use any supported framework pay zero analysis cost.
 - **Framework-Agnostic Fallback** — Works out of the box with custom in-house `ICommandHandler<T>` / `IQueryHandler<T>` dispatchers without requiring any third-party library.
-- **Dead Handler Warning** — a yellow gutter icon flags any handler class whose message type is never dispatched in production code (dispatch calls only in test projects are still flagged). `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadHandler` comment.
+- **Dead Handler Warning** — A yellow gutter icon flags any handler class whose message type is never dispatched in production code (dispatch calls only in test projects are still flagged). `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadHandler` comment.
 - **Context Actions** — `Alt+Enter` on a dispatch call or handler class to trigger navigation without needing to click the gutter icon.
 
 ---
@@ -41,6 +48,9 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 | **Cortex.Mediator** | `Cortex.Mediator` | `IMediator.SendCommandAsync / SendQueryAsync / PublishAsync` | `ICommandHandler<T>`, `IQueryHandler<T, TResult>`, `INotificationHandler<T>` |
 | **ConduitR** | `ConduitR` | `IMediator.Send / Publish` | `IRequestHandler<T>`, `IRequestHandler<T, TResult>`, `INotificationHandler<T>` |
 | **Wolverine** | `Wolverine` | `IMessageBus.InvokeAsync / SendAsync / PublishAsync` | Convention-based: any class with a `Handle` / `HandleAsync` / `Consume` / `ConsumeAsync` method accepting the message type |
+| **NServiceBus** | `NServiceBus` | `IMessageSession.Send`, `IMessageSession.Publish` | `IHandleMessages<T>`, `IHandleTimeouts<T>` |
+| **Rebus** | `Rebus` | `IBus.Send`, `IBus.Publish`, `IBus.SendLocal` | `IHandleMessages<T>` |
+| **Paramore.Brighter** | `Paramore.Brighter` | `IAmACommandProcessor.Send`, `SendAsync`, `Publish`, `PublishAsync` | `IHandleRequests<T>`, `IHandleRequestsAsync<T>` |
 | **FluentValidation** | `FluentValidation` | *(cross-cutting for all above)* | `AbstractValidator<T>`, `IValidator<T>` |
 | **Custom CQRS** | *(heuristic)* | `Send*`, `Dispatch*`, `Query*`, `Publish*`, `Execute*` | Any class implementing `I*Handler<T>` or `I*Handler<T, TResult>` |
 
@@ -152,6 +162,7 @@ HandlerJump/
 │   │   │   ├── DeadHandler/                       # Dead-handler warning, gutter mark, suppress fix
 │   │   │   ├── Hints/                             # Daemon stage, inlay hints, gutter highlightings
 │   │   │   ├── Navigation/                        # Context actions (Alt+Enter)
+│   │   │   ├── NoHandler/                         # No-handler gutter warning, Create handler quick-fix
 │   │   │   └── Providers/                         # Framework-specific navigation providers
 │   │   │       └── frameworks.xml                 # Embedded dispatch→handler mapping table
 │   │   └── ReSharperPlugin.HandlerJump.Tests/     # NUnit integration tests (JetBrains SDK)
