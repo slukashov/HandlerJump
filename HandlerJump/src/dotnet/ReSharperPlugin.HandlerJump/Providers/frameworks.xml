@@ -115,6 +115,52 @@
   </Framework>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Rebus                                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="Rebus">
+
+    <Mapping dispatch="Rebus.Bus.IBus" method="Send">
+      <Handler clrName="Rebus.Handlers.IHandleMessages`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Rebus.Bus.IBus" method="Publish">
+      <Handler clrName="Rebus.Handlers.IHandleMessages`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Rebus.Bus.IBus" method="SendLocal">
+      <Handler clrName="Rebus.Handlers.IHandleMessages`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- Paramore.Brighter                                                       -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <Framework assembly="Paramore.Brighter">
+
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="Send">
+      <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
+      <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="SendAsync">
+      <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
+      <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="Publish">
+      <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
+      <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
+    </Mapping>
+
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="PublishAsync">
+      <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
+      <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
+    </Mapping>
+
+  </Framework>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <!-- Heuristic fallback method names (CustomCqrsFallbackProvider)           -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <HeuristicDispatchMethods>

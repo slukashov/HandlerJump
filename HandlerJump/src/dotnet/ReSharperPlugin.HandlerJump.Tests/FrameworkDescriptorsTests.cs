@@ -83,6 +83,68 @@ public class FrameworkDescriptorsTests
     }
 
     [Test]
+    public void MappingsRebusIBusSend_MapsToIHandleMessages1WithKindHandler()
+    {
+        var mapping = FrameworkDescriptors.Mappings
+            .FirstOrDefault(m =>
+                m.Dispatch.InterfaceName == "Rebus.Bus.IBus" &&
+                m.Dispatch.MethodName == "Send");
+
+        Assert.That(mapping.Dispatch, Is.Not.Null,
+            "Expected a mapping for Rebus.Bus.IBus.Send");
+
+        var clrNames = mapping.Handlers.Select(h => h.ClrName).ToArray();
+        Assert.That(clrNames, Contains.Item("Rebus.Handlers.IHandleMessages`1"),
+            "Rebus.Bus.IBus.Send must include IHandleMessages`1");
+        Assert.That(mapping.Handlers.All(h => h.Kind == TargetKind.Handler), Is.True);
+    }
+
+    [Test]
+    public void MappingsRebusIBus_AllThreeMethodsMapped()
+    {
+        var methods = FrameworkDescriptors.Mappings
+            .Where(m => m.Dispatch.InterfaceName == "Rebus.Bus.IBus")
+            .Select(m => m.Dispatch.MethodName)
+            .ToArray();
+
+        Assert.That(methods, Contains.Item("Send"),      "Rebus IBus must map Send");
+        Assert.That(methods, Contains.Item("Publish"),   "Rebus IBus must map Publish");
+        Assert.That(methods, Contains.Item("SendLocal"), "Rebus IBus must map SendLocal");
+    }
+
+    [Test]
+    public void MappingsBrighterIAmACommandProcessorSend_MapsToIHandleRequestsAndAsync()
+    {
+        var mapping = FrameworkDescriptors.Mappings
+            .FirstOrDefault(m =>
+                m.Dispatch.InterfaceName == "Paramore.Brighter.IAmACommandProcessor" &&
+                m.Dispatch.MethodName == "Send");
+
+        Assert.That(mapping.Dispatch, Is.Not.Null,
+            "Expected a mapping for Paramore.Brighter.IAmACommandProcessor.Send");
+
+        var clrNames = mapping.Handlers.Select(h => h.ClrName).ToArray();
+        Assert.That(clrNames, Contains.Item("Paramore.Brighter.IHandleRequests`1"),
+            "Brighter Send must include IHandleRequests`1");
+        Assert.That(clrNames, Contains.Item("Paramore.Brighter.IHandleRequestsAsync`1"),
+            "Brighter Send must include IHandleRequestsAsync`1");
+    }
+
+    [Test]
+    public void MappingsBrighterIAmACommandProcessor_AllFourMethodsMapped()
+    {
+        var methods = FrameworkDescriptors.Mappings
+            .Where(m => m.Dispatch.InterfaceName == "Paramore.Brighter.IAmACommandProcessor")
+            .Select(m => m.Dispatch.MethodName)
+            .ToArray();
+
+        Assert.That(methods, Contains.Item("Send"),         "Brighter must map Send");
+        Assert.That(methods, Contains.Item("SendAsync"),    "Brighter must map SendAsync");
+        Assert.That(methods, Contains.Item("Publish"),      "Brighter must map Publish");
+        Assert.That(methods, Contains.Item("PublishAsync"), "Brighter must map PublishAsync");
+    }
+
+    [Test]
     public void HeuristicDispatchMethodNames_ContainsExpectedNames()
     {
         var names = FrameworkDescriptors.HeuristicDispatchMethodNames;
