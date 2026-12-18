@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Application.Parts;
 using JetBrains.Metadata.Reader.API;
+using JetBrains.Metadata.Reader.Impl;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.CSharp.Tree;
+using JetBrains.ReSharper.Psi.Files;
 using JetBrains.ReSharper.Psi.Modules;
+using JetBrains.ReSharper.Psi.Tree;
+using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Providers;
 
 namespace ReSharperPlugin.HandlerJump.Analysis;
@@ -103,6 +107,33 @@ public sealed class MessageNavigationService
         return Deduplicate(results);
     }
 
+    // Returns all handlers, consumers, validators, and tests for a known message type.
+    // Used by MessageTypeNavigationContextAction when the caret is on the message class itself.
+    public IReadOnlyList<NavigationTarget> FindTargetsForMessageType(
+        ITypeElement messageType,
+        IPsiModule module)
+    {
+        using var _ = CompilationContextCookie.GetOrCreate(UniversalModuleReferenceContext.Instance);
+        var scope = SymbolLookupHelper.GetSolutionScope(module);
+        var results = new List<NavigationTarget>();
+
+        if (_interfaceProvider.IsActiveForProject(module))
+            results.AddRange(_interfaceProvider.FindTargets(messageType, scope));
+
+        if (_wolverineProvider.IsActiveForProject(module))
+            results.AddRange(_wolverineProvider.FindTargets(messageType, scope));
+
+        if (results.Count == 0 && _fallbackProvider.IsActiveForProject(module))
+            results.AddRange(_fallbackProvider.FindTargets(messageType, scope));
+
+        if (_fluentProvider.IsActiveForProject(module))
+            results.AddRange(_fluentProvider.FindTargets(messageType, scope));
+
+        results.AddRange(TestClassFinder.FindTests(messageType, results, scope));
+
+        return Deduplicate(results);
+    }
+
     // Returns all navigation targets for reverse navigation: message type + related tests.
     public IReadOnlyList<NavigationTarget> FindReverseTargets(
         IClassDeclaration classDecl,
@@ -155,6 +186,129 @@ public sealed class MessageNavigationService
         }
 
         return false;
+    }
+
+    // Returns true + sets messageType when a dispatch call invocation maps to a known message type.
+    public bool TryExtractMessageType(
+        IInvocationExpression invocation,
+        IPsiModule module,
+        out ITypeElement? messageType)
+    {
+        messageType = null;
+        var primaryProviders = new IMessageNavigationProvider[] { _interfaceProvider, _wolverineProvider };
+
+        foreach (var provider in primaryProviders)
+        {
+            if (!provider.IsActiveForProject(module))
+                continue;
+            if (provider.TryExtractMessageType(invocation, out messageType))
+                return true;
+        }
+
+        if (_fallbackProvider.IsActiveForProject(module) &&
+            _fallbackProvider.TryExtractMessageType(invocation, out messageType))
+            return true;
+
+        return false;
+    }
+
+    // Returns the response type for a dispatch call, if the message carries a typed response
+    // (e.g. MediatR IRequestHandler<TRequest, TResponse> → TResponse).
+    // Returns IType (not ITypeElement) to preserve generic substitution for display (e.g. IReadOnlyList<OrderDto>).
+    public IType? FindResponseType(IInvocationExpression invocation, IPsiModule module)
+    {
+        using var _ = CompilationContextCookie.GetOrCreate(UniversalModuleReferenceContext.Instance);
+
+        if (!TryExtractMessageType(invocation, module, out var messageType) || messageType == null)
+            return null;
+
+        var scope = SymbolLookupHelper.GetSolutionScope(module);
+
+        foreach (var (_, handlers) in FrameworkDescriptors.Mappings)
+        {
+            foreach (var handlerDesc in handlers)
+            {
+                if (!handlerDesc.ClrName.EndsWith("`2"))
+                    continue;
+
+                var handlerInterfaces = scope.GetTypeElementsByCLRName(new ClrTypeName(handlerDesc.ClrName));
+                foreach (var handlerInterface in handlerInterfaces)
+                {
+                    foreach (var handler in SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module))
+                    {
+                        foreach (var superType in handler.GetAllSuperTypes())
+                        {
+                            var elem = superType.GetTypeElement();
+                            if (elem == null)
+                                continue;
+                            if (!ClrNameHelper.ClrNamesMatch(elem.GetClrName().FullName, handlerDesc.ClrName))
+                                continue;
+
+                            var subst = superType.GetSubstitution();
+                            if (subst.Domain.Count >= 2)
+                                return subst[subst.Domain[1]];
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // Returns all dispatch site invocations in the solution that dispatch the given message type.
+    public IReadOnlyList<IInvocationExpression> FindDispatchSites(
+        ITypeElement messageType,
+        ISolution solution)
+    {
+        using var _ = CompilationContextCookie.GetOrCreate(UniversalModuleReferenceContext.Instance);
+        var results = new List<IInvocationExpression>();
+        var targetClrName = messageType.GetClrName().FullName;
+
+        var psiServices = solution.GetPsiServices();
+        // Use the word index to restrict to files that actually contain the message type name.
+        // This avoids opening PSI trees for the entire solution (can be 1000s of files).
+        var candidateFiles = new HashSet<IPsiSourceFile>(
+            psiServices.WordIndex.GetFilesContainingAllSubwords(messageType.ShortName));
+
+        foreach (var project in solution.GetAllProjects())
+        {
+            foreach (var psiModule in psiServices.Modules.GetPsiModules(project))
+            {
+                if (!_interfaceProvider.IsActiveForProject(psiModule) &&
+                    !_wolverineProvider.IsActiveForProject(psiModule) &&
+                    !_fallbackProvider.IsActiveForProject(psiModule))
+                    continue;
+
+                foreach (var sourceFile in psiModule.SourceFiles)
+                {
+                    if (!candidateFiles.Contains(sourceFile))
+                        continue;
+                    if (sourceFile.GetPrimaryPsiFile() is not ICSharpFile csharpFile)
+                        continue;
+
+                    WalkInvocations(csharpFile, invocation =>
+                    {
+                        var module = invocation.GetPsiModule();
+                        if (!TryExtractMessageType(invocation, module, out var extracted))
+                            return;
+                        if (extracted?.GetClrName().FullName == targetClrName)
+                            results.Add(invocation);
+                    });
+                }
+            }
+        }
+
+        return results;
+    }
+
+    private static void WalkInvocations(ITreeNode node, Action<IInvocationExpression> visitor)
+    {
+        if (node is IInvocationExpression inv)
+            visitor(inv);
+
+        for (var child = node.FirstChild; child != null; child = child.NextSibling)
+            WalkInvocations(child, visitor);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

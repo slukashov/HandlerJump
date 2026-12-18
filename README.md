@@ -1,7 +1,7 @@
 # HandlerJump
 
 <p align="center">
-  <img src="icon.jpeg" alt="HandlerJump" width="160" />
+  <img src="icon.svg" alt="HandlerJump" width="160" />
 </p>
 
 **CQRS & Message Bus Navigator for JetBrains Rider**
@@ -21,6 +21,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Test Class Discovery** — Finds `*Tests` / `*Spec` classes named after the message type or handler and surfaces them in the navigation popup.
 - **Zero-Overhead Detection** — Framework-specific providers only activate when the corresponding assembly is referenced by the project. Projects that don't use any supported framework pay zero analysis cost.
 - **Framework-Agnostic Fallback** — Works out of the box with custom in-house `ICommandHandler<T>` / `IQueryHandler<T>` dispatchers without requiring any third-party library.
+- **Dead Handler Warning** — a yellow gutter icon flags any handler class whose message type is never dispatched in production code (dispatch calls only in test projects are still flagged). `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadHandler` comment.
 - **Context Actions** — `Alt+Enter` on a dispatch call or handler class to trigger navigation without needing to click the gutter icon.
 
 ---
@@ -77,7 +78,7 @@ The `MessageNavigationService` wires all providers together, deduplicates result
 
 ## Installation
 
-### From JetBrains Marketplace *(Coming Soon)*
+### From JetBrains Marketplace
 
 1. Open **Settings / Preferences → Plugins** in JetBrains Rider.
 2. Search for **HandlerJump** and click **Install**.
@@ -92,7 +93,7 @@ The `MessageNavigationService` wires all providers together, deduplicates result
 
 ```bash
 # 1. Clone
-git clone https://github.com/<your-username>/handler-jump.git
+git clone https://github.com/slukashov/handler-jump.git
 cd handler-jump/HandlerJump
 
 # 2. Build the plugin distribution
@@ -143,6 +144,8 @@ HandlerJump/
 │   ├── dotnet/
 │   │   ├── ReSharperPlugin.HandlerJump/           # C# plugin backend (ReSharper SDK)
 │   │   │   ├── Analysis/                          # MessageNavigationService, SymbolLookupHelper
+│   │   │   ├── DeadHandler/                       # Dead-handler warning, gutter mark, suppress fix
+│   │   │   ├── Hints/                             # Daemon stage, inlay hints, gutter highlightings
 │   │   │   ├── Navigation/                        # Context actions (Alt+Enter)
 │   │   │   └── Providers/                         # Framework-specific navigation providers
 │   │   │       └── frameworks.xml                 # Embedded dispatch→handler mapping table

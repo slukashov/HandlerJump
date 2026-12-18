@@ -52,7 +52,7 @@ public class SymbolLookupHelperFormatLabelTests
         // Module = "" → ""
         var withEmpty = SymbolLookupHelper.FormatLabel("T", "");
 
-        Assert.That(withNull,  Is.EqualTo("T (?)"));
+        Assert.That(withNull, Is.EqualTo("T (?)"));
         Assert.That(withEmpty, Is.EqualTo("T ()"));
         // The two are different — null and empty are treated distinctly.
         Assert.That(withNull, Is.Not.EqualTo(withEmpty));

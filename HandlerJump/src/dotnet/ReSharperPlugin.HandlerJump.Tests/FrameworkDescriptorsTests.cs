@@ -87,10 +87,10 @@ public class FrameworkDescriptorsTests
     {
         var names = FrameworkDescriptors.HeuristicDispatchMethodNames;
 
-        Assert.That(names, Contains.Item("Send"),      "Must contain Send");
-        Assert.That(names, Contains.Item("Publish"),   "Must contain Publish");
-        Assert.That(names, Contains.Item("Dispatch"),  "Must contain Dispatch");
-        Assert.That(names, Contains.Item("Execute"),   "Must contain Execute");
+        Assert.That(names, Contains.Item("Send"), "Must contain Send");
+        Assert.That(names, Contains.Item("Publish"), "Must contain Publish");
+        Assert.That(names, Contains.Item("Dispatch"), "Must contain Dispatch");
+        Assert.That(names, Contains.Item("Execute"), "Must contain Execute");
     }
 
     // ── ParseMappings (internal, tested with inline XML) ─────────────────────
@@ -116,12 +116,12 @@ public class FrameworkDescriptorsTests
 
         var (dispatch, handlers) = result[0];
         Assert.That(dispatch.InterfaceName, Is.EqualTo("TestLib.ISender"));
-        Assert.That(dispatch.MethodName,    Is.EqualTo("Send"));
+        Assert.That(dispatch.MethodName, Is.EqualTo("Send"));
         Assert.That(dispatch.AssemblyMarker, Is.EqualTo("TestLib"));
 
         Assert.That(handlers, Has.Length.EqualTo(1));
         Assert.That(handlers[0].ClrName, Is.EqualTo("TestLib.IRequestHandler`1"));
-        Assert.That(handlers[0].Kind,    Is.EqualTo(TargetKind.Handler));
+        Assert.That(handlers[0].Kind, Is.EqualTo(TargetKind.Handler));
     }
 
     [Test]

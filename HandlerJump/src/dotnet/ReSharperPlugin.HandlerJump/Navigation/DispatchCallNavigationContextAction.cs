@@ -25,7 +25,7 @@ namespace ReSharperPlugin.HandlerJump.Navigation;
     Description = "Navigate to CQRS handlers, consumers, and validators for the message being dispatched.")]
 public sealed class DispatchCallNavigationContextAction : ContextActionBase
 {
-    private static readonly SubmenuAnchor TestsSubmenuAnchor =
+    private static readonly SubmenuAnchor _testsSubmenuAnchor =
         new(BulbMenuAnchors.PermanentItem, new RichText("Related Tests"));
 
     private readonly ICSharpContextActionDataProvider _provider;
@@ -55,13 +55,14 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
 
     public override IEnumerable<IntentionAction> CreateBulbItems()
     {
-        if (_targets == null) yield break;
+        if (_targets == null)
+            yield break;
 
         foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
         {
             yield return new IntentionAction(
                 new NavAction(target),
-                new RichText($"Go to {target.Target.ShortName}"),
+                new RichText($"Go to {target.Target.ShortName} ({target.Target.Module.DisplayName})"),
                 CodeInsightsThemedIcons.InsightNavigate.Id,
                 BulbMenuAnchors.PermanentItem);
         }
@@ -70,9 +71,9 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
         {
             yield return new IntentionAction(
                 new NavAction(test),
-                new RichText($"Go to {test.Target.ShortName}"),
+                new RichText($"Go to {test.Target.ShortName} ({test.Target.Module.DisplayName})"),
                 CodeInsightsThemedIcons.InsightNavigate.Id,
-                new InvisibleAnchor(TestsSubmenuAnchor));
+                new InvisibleAnchor(_testsSubmenuAnchor));
         }
     }
 
@@ -89,7 +90,8 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
 
         public void Execute(ISolution solution, ITextControl textControl)
         {
-            if (!_target.Target.IsValid()) return;
+            if (!_target.Target.IsValid())
+                return;
             var decls = _target.Target.GetDeclarations();
             if (decls.Count > 0)
                 decls[0].NavigateToNode(activate: true);

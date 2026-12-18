@@ -4,5 +4,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## 1.0.0
+## [1.1.0]
+
+### Added
+- **Handler count inlay hints** — a dimmed inline hint appears next to every dispatch call showing the number of handlers and validators (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
+- **Response type in inlay hint** — the hint also shows the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`), resolved from the handler interface's generic substitution.
+- **"No handler" warning hint** — when a dispatch call has no registered handler, a warning-coloured `// no handler` hint is shown inline.
+- **Gutter icon on message type** — a gutter icon is rendered on every `class` or `record` that is used as a CQRS message. Click to open a popup with Handlers, Validators, and Dispatch Sites.
+- **Dispatch sites sub-menu** — the Alt+Enter popup on both handler classes and message types now includes a *Dispatch sites* sub-menu listing every call site that dispatches the message.
+- **Dead Handler Warning** — a yellow gutter warning icon appears on any handler class whose message type has no production dispatch call site. Hover to see *"No dispatch call found for 'MessageTypeName'"*. Handlers that are only called from test projects are still flagged.
+- **Suppress quick-fix** — `Alt+Enter` on a flagged handler offers *"Suppress: add // HandlerJump disable DeadHandler comment"*, which inserts a suppression comment above the class and clears the warning.
+
+### Fixed
+- Inlay hints are now navigable on plain click (previously required Ctrl+click).
+- Gutter icon on message type now appears on `record` declarations (previously only triggered on `class`).
+- Plugin icon now uses SVG format (`pluginIcon.svg`) for correct rendering on all screen densities; old PNG icons removed.
+
+## [1.0.0]
 - Initial version
