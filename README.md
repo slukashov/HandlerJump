@@ -8,7 +8,7 @@
 
 [![JetBrains Plugin Version](https://img.shields.io/jetbrains/plugin/v/37418?label=Marketplace&color=brightgreen)](https://plugins.jetbrains.com/plugin/37418)
 [![JetBrains Plugin Downloads](https://img.shields.io/jetbrains/plugin/d/37418)](https://plugins.jetbrains.com/plugin/37418)
-[![Publish](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml)
+[![Publish](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml/badge.svg)](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml)
 [![Build](https://github.com/slukashov/HandlerJump/actions/workflows/build.yml/badge.svg)](https://github.com/slukashov/HandlerJump/actions/workflows/build.yml)
 
 Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their handlers, consumers, and validators — across **MediatR**, **Mediator**, **Wolverine**, **MassTransit**, **Cortex.Mediator**, **ConduitR**, and custom CQRS codebases.
