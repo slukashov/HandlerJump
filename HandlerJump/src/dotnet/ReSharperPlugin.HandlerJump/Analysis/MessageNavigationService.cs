@@ -199,7 +199,8 @@ public sealed class MessageNavigationService
 
         foreach (var provider in primaryProviders)
         {
-            if (!provider.IsActiveForProject(module)) continue;
+            if (!provider.IsActiveForProject(module))
+                continue;
             if (provider.TryExtractMessageType(invocation, out messageType))
                 return true;
         }
@@ -227,7 +228,8 @@ public sealed class MessageNavigationService
         {
             foreach (var handlerDesc in handlers)
             {
-                if (!handlerDesc.ClrName.EndsWith("`2")) continue;
+                if (!handlerDesc.ClrName.EndsWith("`2"))
+                    continue;
 
                 var handlerInterfaces = scope.GetTypeElementsByCLRName(new ClrTypeName(handlerDesc.ClrName));
                 foreach (var handlerInterface in handlerInterfaces)
@@ -237,7 +239,8 @@ public sealed class MessageNavigationService
                         foreach (var superType in handler.GetAllSuperTypes())
                         {
                             var elem = superType.GetTypeElement();
-                            if (elem == null) continue;
+                            if (elem == null)
+                                continue;
                             if (!ClrNameHelper.ClrNamesMatch(elem.GetClrName().FullName, handlerDesc.ClrName))
                                 continue;
 
@@ -279,14 +282,16 @@ public sealed class MessageNavigationService
 
                 foreach (var sourceFile in psiModule.SourceFiles)
                 {
-                    if (!candidateFiles.Contains(sourceFile)) continue;
+                    if (!candidateFiles.Contains(sourceFile))
+                        continue;
                     if (sourceFile.GetPrimaryPsiFile() is not ICSharpFile csharpFile)
                         continue;
 
                     WalkInvocations(csharpFile, invocation =>
                     {
                         var module = invocation.GetPsiModule();
-                        if (!TryExtractMessageType(invocation, module, out var extracted)) return;
+                        if (!TryExtractMessageType(invocation, module, out var extracted))
+                            return;
                         if (extracted?.GetClrName().FullName == targetClrName)
                             results.Add(invocation);
                     });

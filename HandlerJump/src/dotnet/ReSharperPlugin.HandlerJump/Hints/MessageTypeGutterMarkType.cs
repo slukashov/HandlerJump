@@ -25,16 +25,19 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
             return [];
 
         var typeDecl = hint.ClassPointer.GetTreeNode();
-        if (typeDecl?.IsValid() != true) return [];
+        if (typeDecl?.IsValid() != true)
+            return [];
 
         var solution = hint.Solution;
         var navService = solution.GetComponent<MessageNavigationService>();
         var module = typeDecl.GetPsiModule();
         var typeElement = typeDecl.DeclaredElement as ITypeElement;
-        if (typeElement == null) return [];
+        if (typeElement == null)
+            return [];
 
         var targets = navService.FindTargetsForMessageType(typeElement, module);
-        if (targets.Count == 0) return [];
+        if (targets.Count == 0)
+            return [];
 
         var items = new List<BulbMenuItem>();
         var locks = solution.GetComponent<IShellLocks>();
@@ -47,9 +50,11 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
                 {
                     locks.ExecuteOrQueueReadLock("HandlerJump.GutterNavigate", () =>
                     {
-                        if (!captured.IsValid()) return;
+                        if (!captured.IsValid())
+                            return;
                         var decls = captured.GetDeclarations();
-                        if (decls.Count > 0) decls[0].NavigateToNode(activate: true);
+                        if (decls.Count > 0)
+                            decls[0].NavigateToNode(activate: true);
                     });
                 }),
                 new RichText($"Go to {captured.ShortName}"),
@@ -65,9 +70,11 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
                 {
                     locks.ExecuteOrQueueReadLock("HandlerJump.GutterNavigate", () =>
                     {
-                        if (!captured.IsValid()) return;
+                        if (!captured.IsValid())
+                            return;
                         var decls = captured.GetDeclarations();
-                        if (decls.Count > 0) decls[0].NavigateToNode(activate: true);
+                        if (decls.Count > 0)
+                            decls[0].NavigateToNode(activate: true);
                     });
                 }),
                 new RichText($"Go to {captured.ShortName} (validator)"),

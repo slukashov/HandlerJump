@@ -25,10 +25,12 @@ public sealed class SuppressDeadHandlerFix : QuickFixBase
     protected override Action<ITextControl> ExecutePsiTransaction(ISolution solution, IProgressIndicator progress)
     {
         var classDecl = _highlighting.ClassPointer.GetTreeNode();
-        if (classDecl == null) return _ => { };
+        if (classDecl == null)
+            return _ => { };
 
         var docRange = classDecl.GetDocumentRange();
-        if (!docRange.IsValid()) return _ => { };
+        if (!docRange.IsValid())
+            return _ => { };
 
         var startOffset = docRange.StartOffset;
 

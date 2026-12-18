@@ -65,7 +65,8 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
 
         _messageTypeElement = declaredElement;
         _targets = navService.FindTargetsForMessageType(declaredElement, module);
-        if (_targets.Count == 0) return false;
+        if (_targets.Count == 0)
+            return false;
 
         var sites = navService.FindDispatchSites(_messageTypeElement, _provider.Solution);
         _dispatchSites = sites
@@ -78,7 +79,8 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
 
     public override IEnumerable<IntentionAction> CreateBulbItems()
     {
-        if (_targets == null || _messageTypeElement == null) yield break;
+        if (_targets == null || _messageTypeElement == null)
+            yield break;
 
         foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
         {
@@ -133,7 +135,8 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
 
         public void Execute(ISolution solution, ITextControl textControl)
         {
-            if (!_target.IsValid()) return;
+            if (!_target.IsValid())
+                return;
             var decls = _target.GetDeclarations();
             if (decls.Count > 0)
                 decls[0].NavigateToNode(activate: true);

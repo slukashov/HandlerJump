@@ -19,12 +19,14 @@ public sealed class FindDispatchSitesAction : IBulbAction
 
     public void Execute(ISolution solution, ITextControl textControl)
     {
-        if (!_messageType.IsValid()) return;
+        if (!_messageType.IsValid())
+            return;
 
         var navService = solution.GetComponent<MessageNavigationService>();
         var sites = navService.FindDispatchSites(_messageType, solution);
 
-        if (sites.Count == 0) return;
+        if (sites.Count == 0)
+            return;
 
         var first = sites[0];
         if (first.IsValid())

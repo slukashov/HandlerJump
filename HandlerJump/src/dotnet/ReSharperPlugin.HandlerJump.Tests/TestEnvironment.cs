@@ -6,22 +6,21 @@ using JetBrains.TestFramework;
 using JetBrains.TestFramework.Application.Zones;
 using NUnit.Framework;
 
-namespace ReSharperPlugin.HandlerJump.Tests
+namespace ReSharperPlugin.HandlerJump.Tests;
+
+[ZoneDefinition]
+public class HandlerJumpTestEnvironmentZone : ITestsEnvZone, IRequire<PsiFeatureTestZone>,
+    IRequire<IHandlerJumpZone>
 {
-    [ZoneDefinition]
-    public class HandlerJumpTestEnvironmentZone : ITestsEnvZone, IRequire<PsiFeatureTestZone>,
-        IRequire<IHandlerJumpZone>
-    {
-    }
+}
 
-    [ZoneMarker]
-    public class ZoneMarker : IRequire<ICodeEditingZone>, IRequire<ILanguageCSharpZone>,
-        IRequire<HandlerJumpTestEnvironmentZone>
-    {
-    }
+[ZoneMarker]
+public class ZoneMarker : IRequire<ICodeEditingZone>, IRequire<ILanguageCSharpZone>,
+    IRequire<HandlerJumpTestEnvironmentZone>
+{
+}
 
-    [SetUpFixture]
-    public class HandlerJumpTestsAssembly : ExtensionTestEnvironmentAssembly<HandlerJumpTestEnvironmentZone>
-    {
-    }
+[SetUpFixture]
+public class HandlerJumpTestsAssembly : ExtensionTestEnvironmentAssembly<HandlerJumpTestEnvironmentZone>
+{
 }

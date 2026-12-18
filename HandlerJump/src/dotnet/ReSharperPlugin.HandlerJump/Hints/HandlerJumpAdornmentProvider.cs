@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Application.Parts;
 using JetBrains.Application.Threading;
-using JetBrains.ReSharper.Psi;
-using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.Application.UI.Controls.BulbMenu.Items;
 using JetBrains.Application.UI.Controls.Utils;
 using JetBrains.Application.UI.PopupLayout;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Feature.Services.Navigation.NavigationExtensions;
+using JetBrains.ReSharper.Psi;
+using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.TextControl.DocumentMarkup;
 using JetBrains.TextControl.DocumentMarkup.Adornments;
 using JetBrains.UI.RichText;
@@ -77,11 +77,13 @@ public sealed class HandlerJumpAdornmentDataModel : IAdornmentDataModel
             () =>
             {
                 var invocation = _pointer.GetTreeNode();
-                if (invocation?.IsValid() != true) return;
+                if (invocation?.IsValid() != true)
+                    return;
 
                 var module = invocation.GetPsiModule();
                 var targets = _navService.FindTargets(invocation, module);
-                if (targets.Count == 0) return;
+                if (targets.Count == 0)
+                    return;
 
                 // Prefer a handler/consumer; fall back to the first target.
                 var best = targets.FirstOrDefault(t =>

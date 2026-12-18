@@ -65,7 +65,8 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
         var navService = _provider.Solution.GetComponent<MessageNavigationService>();
         navService.TryGetMessageTypeFromHandler(classDecl, module, out _messageType);
         _targets = navService.FindReverseTargets(classDecl, module);
-        if (_targets.Count == 0) return false;
+        if (_targets.Count == 0)
+            return false;
 
         if (_messageType != null)
         {
@@ -81,7 +82,8 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
 
     public override IEnumerable<IntentionAction> CreateBulbItems()
     {
-        if (_targets == null || _messageType == null) yield break;
+        if (_targets == null || _messageType == null)
+            yield break;
 
         foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
         {
@@ -136,7 +138,8 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
 
         public void Execute(ISolution solution, ITextControl textControl)
         {
-            if (!_target.IsValid()) return;
+            if (!_target.IsValid())
+                return;
             var decls = _target.GetDeclarations();
             if (decls.Count > 0)
                 decls[0].NavigateToNode(activate: true);

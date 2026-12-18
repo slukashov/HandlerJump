@@ -55,7 +55,8 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
 
     public override IEnumerable<IntentionAction> CreateBulbItems()
     {
-        if (_targets == null) yield break;
+        if (_targets == null)
+            yield break;
 
         foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
         {
@@ -89,7 +90,8 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
 
         public void Execute(ISolution solution, ITextControl textControl)
         {
-            if (!_target.Target.IsValid()) return;
+            if (!_target.Target.IsValid())
+                return;
             var decls = _target.Target.GetDeclarations();
             if (decls.Count > 0)
                 decls[0].NavigateToNode(activate: true);

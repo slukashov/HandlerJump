@@ -5,11 +5,11 @@ using JetBrains.Application.Settings;
 using JetBrains.ReSharper.Daemon.CSharp.Stages;
 using JetBrains.ReSharper.Feature.Services.CSharp.Daemon;
 using JetBrains.ReSharper.Feature.Services.Daemon;
-using JetBrains.TextControl.DocumentMarkup.Adornments.IntraTextAdornments;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.CSharp;
 using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Tree;
+using JetBrains.TextControl.DocumentMarkup.Adornments.IntraTextAdornments;
 using ReSharperPlugin.HandlerJump.Analysis;
 using ReSharperPlugin.HandlerJump.DeadHandler;
 using ReSharperPlugin.HandlerJump.Providers;
@@ -83,24 +83,28 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
 
     private void TryAddDeadHandlerWarning(IClassDeclaration classDecl, IHighlightingConsumer consumer)
     {
-        if (classDecl.NameIdentifier == null) return;
+        if (classDecl.NameIdentifier == null)
+            return;
 
         var module = classDecl.GetPsiModule();
 
         // Skip test projects
-        if (module.Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) >= 0) return;
+        if (module.Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) >= 0)
+            return;
 
         if (!_navService.TryGetMessageTypeFromHandler(classDecl, module, out var messageType) || messageType == null)
             return;
 
         // Check for suppress comment in the lines preceding the class declaration
-        if (HasSuppressComment(classDecl)) return;
+        if (HasSuppressComment(classDecl))
+            return;
 
         var solution = classDecl.GetSolution();
         var dispatchSites = _navService.FindDispatchSites(messageType, solution);
         var hasProductionDispatch = dispatchSites.Any(site =>
             site.GetPsiModule().Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) < 0);
-        if (hasProductionDispatch) return;
+        if (hasProductionDispatch)
+            return;
 
         consumer.AddHighlighting(new DeadHandlerHighlighting(classDecl, messageType.ShortName));
     }
@@ -127,12 +131,15 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
 
     private void TryAddGutterMark(IClassLikeDeclaration typeDecl, IHighlightingConsumer consumer)
     {
-        if (typeDecl.NameIdentifier == null) return;
-        if (typeDecl.DeclaredElement is not ITypeElement typeElement) return;
+        if (typeDecl.NameIdentifier == null)
+            return;
+        if (typeDecl.DeclaredElement is not ITypeElement typeElement)
+            return;
 
         var module = typeDecl.GetPsiModule();
         var targets = _navService.FindTargetsForMessageType(typeElement, module);
-        if (targets.Count == 0) return;
+        if (targets.Count == 0)
+            return;
 
         var solution = typeDecl.GetSolution();
         consumer.AddHighlighting(new MessageTypeGutterHighlighting(typeDecl, solution));
@@ -142,7 +149,8 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         IInvocationExpression invocation,
         IHighlightingConsumer consumer)
     {
-        if (!_hintsEnabled) return;
+        if (!_hintsEnabled)
+            return;
 
         var module = invocation.GetPsiModule();
 
