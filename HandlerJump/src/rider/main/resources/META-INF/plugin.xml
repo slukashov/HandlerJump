@@ -16,7 +16,9 @@
   <li>
     <b>Dispatch call navigation</b> — press <b>Alt+Enter</b> on any
     <code>Send()</code> / <code>Publish()</code> / <code>InvokeAsync()</code> call
-    to jump to the matching <b>Handler</b>, <b>Consumer</b>, <b>Pipeline Behavior</b>, or <b>Validator</b>.
+    to jump to the matching <b>Handler</b>, <b>Consumer</b>, <b>Saga</b>, <b>Pipeline Behavior</b>, or <b>Validator</b>.
+    MassTransit sagas (plain sagas via <code>ISaga</code> + <code>IAmStartedByMessages&lt;T&gt;</code>,
+    and state machine sagas via <code>Event&lt;T&gt;</code> field declarations) are shown in a <b>Sagas</b> sub-menu.
     Pipeline behaviors (MediatR <code>IPipelineBehavior&lt;TRequest,TResponse&gt;</code> and Wolverine middleware)
     are shown in a dedicated <b>Pipeline Behaviors</b> sub-menu, including open-generic cross-cutting behaviors.
     Related test classes are grouped in a <b>Related Tests</b> sub-menu.
