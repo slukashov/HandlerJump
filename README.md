@@ -11,7 +11,7 @@
 [![Publish](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml/badge.svg)](https://github.com/slukashov/HandlerJump/actions/workflows/publish.yml)
 [![Build](https://github.com/slukashov/HandlerJump/actions/workflows/build.yml/badge.svg)](https://github.com/slukashov/HandlerJump/actions/workflows/build.yml)
 
-Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their handlers, consumers, **pipeline behaviors**, and validators — across **MediatR**, **Mediator**, **Wolverine**, **MassTransit**, **Cortex.Mediator**, **ConduitR**, and custom CQRS codebases.
+Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their handlers, consumers, **sagas**, **pipeline behaviors**, and validators — across **MediatR**, **Mediator**, **Wolverine**, **MassTransit**, **Cortex.Mediator**, **ConduitR**, and custom CQRS codebases.
 
 > *In Clean Architecture and message-driven .NET solutions, normal `Go to Definition` stops at `ISender.Send()` or `IMessageBus.InvokeAsync()`. HandlerJump bridges that gap with native gutter icons and instant bidirectional navigation.*
 
@@ -20,7 +20,8 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 ## Features
 
 - **One-Click Gutter Navigation** — Adds a clean gutter icon next to dispatch calls (`Send`, `Publish`, `InvokeAsync`, `DispatchAsync`, etc.) — no squiggly underlines, no noise.
-- **Smart Multi-Target Chooser** — Jumps immediately when there is a single handler, or opens a grouped Rider popup (**Handlers / Consumers** → **Pipeline Behaviors** → **Validators** → **Related Tests**) when multiple targets exist.
+- **Smart Multi-Target Chooser** — Jumps immediately when there is a single handler, or opens a grouped Rider popup (**Handlers / Consumers** → **Sagas** → **Pipeline Behaviors** → **Validators** → **Related Tests**) when multiple targets exist.
+- **Saga Navigation (MassTransit)** — The popup includes a **Sagas** sub-menu listing both plain sagas (classes implementing `ISaga` + `IAmStartedByMessages<T>` or `IHandleMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>` subclasses) where the state machine declares an `Event<TMessage>` field matching the dispatched message type.
 - **Pipeline Behaviors Navigation** — The popup includes a **Pipeline Behaviors** sub-menu listing every `IPipelineBehavior<TRequest, TResponse>` implementation (MediatR) and Wolverine middleware (`IWolverineExtension`, `[MiddlewarePolicy]`). Open-generic cross-cutting behaviors (e.g. `LoggingBehavior<TRequest, TResponse>`) are matched against the dispatched message type's constraints, so logging, validation, and transaction interceptors are always surfaced alongside handlers.
 - **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
 - **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
@@ -45,7 +46,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 | :--- | :--- | :--- | :--- |
 | **MediatR** | `MediatR` | `ISender.Send`, `IMediator.Send / Publish`, `IPublisher.Publish` | `IRequestHandler<T>`, `IRequestHandler<T, TResponse>`, `INotificationHandler<T>`, `IPipelineBehavior<TRequest, TResponse>` ✦ |
 | **Mediator** *(source-gen)* | `Mediator` | `IMediator.Send / Publish`, `ISender.Send` | `ICommandHandler<T>`, `ICommandHandler<T, TResult>`, `IQueryHandler<T, TResult>`, `IRequestHandler<T>`, `IRequestHandler<T, TResult>`, `INotificationHandler<T>` |
-| **MassTransit** | `MassTransit` | `IPublishEndpoint.Publish`, `ISendEndpoint.Send` | `IConsumer<T>` |
+| **MassTransit** | `MassTransit` | `IPublishEndpoint.Publish`, `ISendEndpoint.Send` | `IConsumer<T>`, `ISaga` + `IAmStartedByMessages<T>` ✧, `MassTransitStateMachine<TState>` via `Event<T>` fields ✧ |
 | **Cortex.Mediator** | `Cortex.Mediator` | `IMediator.SendCommandAsync / SendQueryAsync / PublishAsync` | `ICommandHandler<T>`, `IQueryHandler<T, TResult>`, `INotificationHandler<T>` |
 | **ConduitR** | `ConduitR` | `IMediator.Send / Publish` | `IRequestHandler<T>`, `IRequestHandler<T, TResult>`, `INotificationHandler<T>` |
 | **Wolverine** | `Wolverine` | `IMessageBus.InvokeAsync / SendAsync / PublishAsync` | Convention-based: any class with a `Handle` / `HandleAsync` / `Consume` / `ConsumeAsync` method accepting the message type; `IWolverineExtension` implementors and `[MiddlewarePolicy]` classes ✦ |
@@ -56,6 +57,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 | **Custom CQRS** | *(heuristic)* | `Send*`, `Dispatch*`, `Query*`, `Publish*`, `Execute*` | Any class implementing `I*Handler<T>` or `I*Handler<T, TResult>` |
 
 ✦ Shown in the **Pipeline Behaviors** sub-menu of the navigation popup.
+✧ Shown in the **Sagas** sub-menu of the navigation popup.
 
 ---
 

@@ -70,8 +70,20 @@ public sealed class InterfaceHandlerProvider : IMessageNavigationProvider
                     if (!seenIfaces.Add(handlerInterface.GetClrName().FullName))
                         continue;
 
-                    var matchOpenGeneric = handlerDesc.Kind == TargetKind.PipelineBehavior;
-                    foreach (var cls in SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module, matchOpenGeneric))
+                    IEnumerable<IClass> implementors;
+                    if (handlerDesc.Kind == TargetKind.Saga)
+                    {
+                        implementors = handlerDesc.ClrName.Contains("SagaStateMachine", StringComparison.Ordinal)
+                            ? SymbolLookupHelper.FindStateMachineSagaImplementors(scope, handlerInterface, messageType, messageType.Module)
+                            : SymbolLookupHelper.FindPlainSagaImplementors(scope, handlerInterface, messageType, messageType.Module);
+                    }
+                    else
+                    {
+                        var matchOpenGeneric = handlerDesc.Kind == TargetKind.PipelineBehavior;
+                        implementors = SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module, matchOpenGeneric);
+                    }
+
+                    foreach (var cls in implementors)
                     {
                         if (!seen.Add(cls.GetClrName().FullName))
                             continue;

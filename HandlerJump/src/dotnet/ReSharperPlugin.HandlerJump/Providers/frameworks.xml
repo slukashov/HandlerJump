@@ -72,11 +72,15 @@
   <Framework assembly="MassTransit">
 
     <Mapping dispatch="MassTransit.IPublishEndpoint" method="Publish">
-      <Handler clrName="MassTransit.IConsumer`1" kind="Consumer" />
+      <Handler clrName="MassTransit.IConsumer`1"         kind="Consumer" />
+      <Handler clrName="MassTransit.ISaga"               kind="Saga" />
+      <Handler clrName="MassTransit.SagaStateMachine`1"  kind="Saga" />
     </Mapping>
 
     <Mapping dispatch="MassTransit.ISendEndpoint" method="Send">
-      <Handler clrName="MassTransit.IConsumer`1" kind="Consumer" />
+      <Handler clrName="MassTransit.IConsumer`1"         kind="Consumer" />
+      <Handler clrName="MassTransit.ISaga"               kind="Saga" />
+      <Handler clrName="MassTransit.SagaStateMachine`1"  kind="Saga" />
     </Mapping>
 
   </Framework>

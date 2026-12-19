@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.2.0]
 
 ### Added
+- **MassTransit Saga navigation** — the **Alt+Enter** popup on a `Publish` or `Send` dispatch call now includes a **Sagas** sub-menu, shown between Consumers and Pipeline Behaviors. It surfaces both plain sagas (classes implementing `ISaga` + `IAmStartedByMessages<T>` or `IHandleMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>` subclasses that declare an `Event<TMessage>` field for the published message type).
 - **Pipeline Behaviors in navigation popup** — the **Alt+Enter** popup on a dispatch call now includes a **Pipeline Behaviors** sub-menu, shown between Handlers and Validators, listing all `IPipelineBehavior<TRequest, TResponse>` implementations (MediatR) and Wolverine middleware (`IWolverineExtension` implementors and `[MiddlewarePolicy]`-annotated classes). Open-generic behaviors (e.g. `LoggingBehavior<TRequest, TResponse>`) are matched when the dispatched message type satisfies the type parameter's constraints.
 - **Same popup from message class** — the **Alt+Enter** popup on a message type class/record also surfaces pipeline behaviors, giving the same complete picture from the message declaration.
 - **No-handler gutter warning** — when a dispatch call is recognised but no handler exists, a yellow warning gutter icon appears with the tooltip *"No handler found for 'MessageTypeName'"*, making the gap explicit instead of silently invisible.

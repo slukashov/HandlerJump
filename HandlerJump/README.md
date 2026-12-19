@@ -11,11 +11,12 @@ Jump between dispatch calls and their handlers in one keystroke — across Media
 ## Features
 
 ### Dispatch call navigation
-Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, FluentValidation validator, or **pipeline behavior**. The popup is organized into groups:
+Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, saga, FluentValidation validator, or **pipeline behavior**. The popup is organized into groups:
 
 | Group | Contents |
 |---|---|
 | *(top level)* | Handlers and Consumers |
+| **Sagas** | MassTransit plain sagas (`ISaga` + `IAmStartedByMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>`) matched by `Event<T>` field declarations |
 | **Pipeline Behaviors** | `IPipelineBehavior<TRequest,TResponse>` implementations (MediatR); Wolverine `IWolverineExtension` implementors and `[MiddlewarePolicy]` classes |
 | *(top level)* | Validators |
 | **Related Tests** | Matching test classes |
@@ -61,7 +62,7 @@ Hover to see *"No dispatch call found for 'MessageTypeName'"*.
 |---|---|---|
 | **MediatR** (v11 & v12+) | `Send`, `Publish` | `IRequestHandler<T>`, `INotificationHandler<T>`, `IPipelineBehavior<TRequest,TResponse>` ✦ |
 | **Mediator** (source-gen) | `Send`, `Publish` | `ICommandHandler<T>`, `IQueryHandler<T,R>` |
-| **MassTransit** | `Send`, `Publish` | `IConsumer<T>` |
+| **MassTransit** | `Send`, `Publish` | `IConsumer<T>`, `ISaga` + `IAmStartedByMessages<T>` ✧, `MassTransitStateMachine<TState>` via `Event<T>` ✧ |
 | **Wolverine** | `InvokeAsync`, `SendAsync`, `PublishAsync` | Convention-based (`*Handler`), `IWolverineExtension` ✦, `[MiddlewarePolicy]` ✦ |
 | **NServiceBus** | `Send`, `Publish` | `IHandleMessages<T>`, `IHandleTimeouts<T>` |
 | **Rebus** | `Send`, `Publish`, `SendLocal` | `IHandleMessages<T>` |
@@ -72,6 +73,7 @@ Hover to see *"No dispatch call found for 'MessageTypeName'"*.
 | **Custom dispatchers** | Heuristic fallback | — |
 
 ✦ Shown in the **Pipeline Behaviors** sub-menu.
+✧ Shown in the **Sagas** sub-menu.
 
 ---
 

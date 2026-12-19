@@ -202,6 +202,144 @@ internal static class SymbolLookupHelper
         return false;
     }
 
+    // Finds all non-abstract classes that implement ISaga (a marker interface with no type params)
+    // and handle the given message type via IAmStartedByMessages<T> or IHandleMessages<T>.
+    internal static IEnumerable<IClass> FindPlainSagaImplementors(
+        ISymbolScope scope,
+        ITypeElement sagaInterface,
+        ITypeElement messageType,
+        IPsiModule? sourceModule = null)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<string>();
+        queue.Enqueue(sagaInterface.ShortName);
+        seen.Add(sagaInterface.GetClrName().FullName);
+
+        var extraScopes = sourceModule != null
+            ? sourceModule.GetPsiServices().Modules.GetModules()
+                .Select(m => sourceModule.GetPsiServices().Symbols
+                    .GetSymbolScope(m, withReferences: false, caseSensitive: true))
+                .ToList()
+            : [];
+
+        while (queue.Count > 0)
+        {
+            var shortName = queue.Dequeue();
+            var candidates = scope.GetPossibleInheritors(shortName).ToList();
+            foreach (var extra in extraScopes)
+                candidates.AddRange(extra.GetPossibleInheritors(shortName));
+
+            foreach (var candidate in candidates)
+            {
+                if (!seen.Add(candidate.GetClrName().FullName))
+                    continue;
+
+                if (candidate is IClass cls && !cls.IsAbstract && IsPlainSagaForMessage(cls, messageType))
+                    yield return cls;
+
+                queue.Enqueue(candidate.ShortName);
+            }
+        }
+    }
+
+    // Finds all non-abstract state machine saga classes that declare an Event<TMessage> field
+    // or property where TMessage matches the dispatched message type.
+    internal static IEnumerable<IClass> FindStateMachineSagaImplementors(
+        ISymbolScope scope,
+        ITypeElement stateMachineInterface,
+        ITypeElement messageType,
+        IPsiModule? sourceModule = null)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<string>();
+        queue.Enqueue(stateMachineInterface.ShortName);
+        seen.Add(stateMachineInterface.GetClrName().FullName);
+
+        var extraScopes = sourceModule != null
+            ? sourceModule.GetPsiServices().Modules.GetModules()
+                .Select(m => sourceModule.GetPsiServices().Symbols
+                    .GetSymbolScope(m, withReferences: false, caseSensitive: true))
+                .ToList()
+            : [];
+
+        while (queue.Count > 0)
+        {
+            var shortName = queue.Dequeue();
+            var candidates = scope.GetPossibleInheritors(shortName).ToList();
+            foreach (var extra in extraScopes)
+                candidates.AddRange(extra.GetPossibleInheritors(shortName));
+
+            foreach (var candidate in candidates)
+            {
+                if (!seen.Add(candidate.GetClrName().FullName))
+                    continue;
+
+                if (candidate is IClass cls && !cls.IsAbstract && HasEventFieldForMessage(cls, messageType))
+                    yield return cls;
+
+                queue.Enqueue(candidate.ShortName);
+            }
+        }
+    }
+
+    // Checks whether the saga handles a given message via IAmStartedByMessages<T> or IHandleMessages<T>.
+    private static bool IsPlainSagaForMessage(IClass cls, ITypeElement messageType)
+    {
+        var targetClrName = messageType.GetClrName().FullName;
+        foreach (var superType in cls.GetAllSuperTypes())
+        {
+            var typeElem = superType.GetTypeElement();
+            if (typeElem == null) continue;
+
+            var baseName = BaseName(typeElem.GetClrName().FullName);
+            if (baseName != "MassTransit.IAmStartedByMessages" &&
+                baseName != "MassTransit.IHandleMessages")
+                continue;
+
+            var subst = superType.GetSubstitution();
+            var domain = subst.Domain;
+            if (domain.Count == 0) continue;
+
+            var firstArgElem = subst[domain[0]].GetTypeElement();
+            if (firstArgElem?.GetClrName().FullName == targetClrName)
+                return true;
+        }
+        return false;
+    }
+
+    // Checks whether the state machine declares an Event<TMessage> field or property
+    // where TMessage matches the dispatched message type.
+    private static bool HasEventFieldForMessage(IClass cls, ITypeElement messageType)
+    {
+        var targetClrName = messageType.GetClrName().FullName;
+        const string massTransitEventBaseName = "MassTransit.Event";
+
+        foreach (var member in cls.GetMembers())
+        {
+            IType? memberType = member switch
+            {
+                IProperty prop => prop.Type,
+                IField field => field.Type,
+                _ => null
+            };
+            if (memberType is not IDeclaredType declaredType) continue;
+
+            var typeElem = declaredType.GetTypeElement();
+            if (typeElem == null) continue;
+
+            if (BaseName(typeElem.GetClrName().FullName) != massTransitEventBaseName) continue;
+
+            var subst = declaredType.GetSubstitution();
+            var domain = subst.Domain;
+            if (domain.Count == 0) continue;
+
+            var firstArgElem = subst[domain[0]].GetTypeElement();
+            if (firstArgElem?.GetClrName().FullName == targetClrName)
+                return true;
+        }
+        return false;
+    }
+
     internal static bool TypeOrSuperTypeHasClrName(ITypeElement type, string clrName) =>
         type.GetClrName().FullName == clrName ||
         type.GetAllSuperTypes().Select(superType => superType.GetTypeElement()).Any(element =>
