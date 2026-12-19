@@ -25,11 +25,16 @@ internal static class SymbolLookupHelper
     // handler that reaches the framework interface through 3-4 abstract base classes
     // would otherwise be missed. We expand each candidate recursively until we reach
     // concrete classes, then verify with ImplementsWithFirstTypeArg.
+    //
+    // When matchOpenGenericApplicable is true, also matches open-generic implementors
+    // (e.g. class LoggingBehavior<TRequest,TResponse> : IPipelineBehavior<TRequest,TResponse>)
+    // where the first type parameter's constraints are satisfied by messageType.
     internal static IEnumerable<IClass> FindImplementors(
         ISymbolScope scope,
         ITypeElement genericInterface,
         ITypeElement messageType,
-        IPsiModule? sourceModule = null)
+        IPsiModule? sourceModule = null,
+        bool matchOpenGenericApplicable = false)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var queue = new Queue<string>();
@@ -62,7 +67,11 @@ internal static class SymbolLookupHelper
 
                 if (candidate is IClass cls)
                 {
-                    if (!cls.IsAbstract && ImplementsWithFirstTypeArg(cls, genericInterface, messageType))
+                    var matches = matchOpenGenericApplicable
+                        ? ImplementsWithFirstTypeArgOrOpenGeneric(cls, genericInterface, messageType)
+                        : ImplementsWithFirstTypeArg(cls, genericInterface, messageType);
+
+                    if (!cls.IsAbstract && matches)
                         yield return cls;
 
                     // Expand further: find classes that inherit from this candidate.
@@ -72,6 +81,88 @@ internal static class SymbolLookupHelper
                 }
             }
         }
+    }
+
+    // Like ImplementsWithFirstTypeArg but also matches open-generic implementors whose
+    // first type parameter constraints are all satisfied by messageType.
+    // Used for pipeline behaviors (e.g. IPipelineBehavior<TRequest,TResponse>) where the
+    // behavior class itself is generic: LoggingBehavior<TRequest,TResponse>.
+    internal static bool ImplementsWithFirstTypeArgOrOpenGeneric(
+        IClass cls,
+        ITypeElement genericInterface,
+        ITypeElement messageType)
+    {
+        var ifaceClrName = genericInterface.GetClrName().FullName;
+        var targetClrName = messageType.GetClrName().FullName;
+
+        foreach (var superType in cls.GetAllSuperTypes())
+        {
+            var typeElem = superType.GetTypeElement();
+            if (typeElem == null)
+                continue;
+
+            if (!(typeElem.Equals(genericInterface) || typeElem.GetClrName().FullName == ifaceClrName))
+                continue;
+
+            var subst = superType.GetSubstitution();
+            var domain = subst.Domain;
+            if (domain.Count == 0)
+                continue;
+
+            var firstArgElem = subst[domain[0]].GetTypeElement();
+            if (firstArgElem == null)
+                continue;
+
+            // Closed generic: exact message type match.
+            if (firstArgElem.Equals(messageType) || firstArgElem.GetClrName().FullName == targetClrName)
+                return true;
+
+            // Open generic: type parameter — include when the message type satisfies its constraints.
+            if (firstArgElem is ITypeParameter typeParam &&
+                TypeParameterApplicableToMessage(typeParam, messageType))
+                return true;
+        }
+        return false;
+    }
+
+    // Returns true when every class-based constraint of typeParam is a supertype of messageType.
+    // Primitive constraints (notnull, class, struct) carry no ITypeElement and are skipped.
+    private static bool TypeParameterApplicableToMessage(ITypeParameter typeParam, ITypeElement messageType)
+    {
+        var constraints = typeParam.GetAllSuperTypes();
+        if (constraints.Length == 0) return true;
+
+        var messageBaseNames = BuildBaseNameSet(messageType);
+        foreach (var constraint in constraints)
+        {
+            var constraintElem = constraint.GetTypeElement();
+            if (constraintElem == null) continue;                   // primitive constraint
+            if (constraintElem is ITypeParameter) continue;         // another type param
+            var clrName = constraintElem.GetClrName().FullName;
+            if (clrName is "System.Object" or "System.ValueType") continue;
+            if (!messageBaseNames.Contains(BaseName(clrName)))
+                return false;
+        }
+        return true;
+    }
+
+    private static HashSet<string> BuildBaseNameSet(ITypeElement type)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal) { BaseName(type.GetClrName().FullName) };
+        foreach (var st in type.GetAllSuperTypes())
+        {
+            var elem = st.GetTypeElement();
+            if (elem != null) names.Add(BaseName(elem.GetClrName().FullName));
+        }
+        return names;
+    }
+
+    // Strips the generic arity suffix (e.g. "MediatR.IRequest`1" → "MediatR.IRequest").
+    // Internal for unit testing.
+    internal static string BaseName(string clrName)
+    {
+        var idx = clrName.IndexOf('`');
+        return idx >= 0 ? clrName.Substring(0, idx) : clrName;
     }
 
     internal static bool ImplementsWithFirstTypeArg(

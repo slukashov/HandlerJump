@@ -11,7 +11,16 @@ Jump between dispatch calls and their handlers in one keystroke — across Media
 ## Features
 
 ### Dispatch call navigation
-Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, or FluentValidation validator. Related test classes are grouped in a **Related Tests** sub-menu.
+Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, FluentValidation validator, or **pipeline behavior**. The popup is organized into groups:
+
+| Group | Contents |
+|---|---|
+| *(top level)* | Handlers and Consumers |
+| **Pipeline Behaviors** | `IPipelineBehavior<TRequest,TResponse>` implementations (MediatR); Wolverine `IWolverineExtension` implementors and `[MiddlewarePolicy]` classes |
+| *(top level)* | Validators |
+| **Related Tests** | Matching test classes |
+
+Open-generic behaviors (e.g. `class LoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>`) are matched when the dispatched message type satisfies the type parameter's constraints, so cross-cutting logging, validation, and transaction behaviors are always surfaced.
 
 ### Handler count inlay hints
 A dimmed inline hint appears next to every dispatch call:
@@ -48,12 +57,12 @@ Hover to see *"No dispatch call found for 'MessageTypeName'"*.
 
 ## Supported frameworks
 
-| Framework | Dispatch methods | Handler interface |
+| Framework | Dispatch methods | Handler / Behavior interface |
 |---|---|---|
-| **MediatR** (v11 & v12+) | `Send`, `Publish` | `IRequestHandler<T>`, `INotificationHandler<T>` |
+| **MediatR** (v11 & v12+) | `Send`, `Publish` | `IRequestHandler<T>`, `INotificationHandler<T>`, `IPipelineBehavior<TRequest,TResponse>` ✦ |
 | **Mediator** (source-gen) | `Send`, `Publish` | `ICommandHandler<T>`, `IQueryHandler<T,R>` |
 | **MassTransit** | `Send`, `Publish` | `IConsumer<T>` |
-| **Wolverine** | `InvokeAsync`, `SendAsync`, `PublishAsync` | Convention-based (`*Handler`) |
+| **Wolverine** | `InvokeAsync`, `SendAsync`, `PublishAsync` | Convention-based (`*Handler`), `IWolverineExtension` ✦, `[MiddlewarePolicy]` ✦ |
 | **NServiceBus** | `Send`, `Publish` | `IHandleMessages<T>`, `IHandleTimeouts<T>` |
 | **Rebus** | `Send`, `Publish`, `SendLocal` | `IHandleMessages<T>` |
 | **Paramore.Brighter** | `Send`, `SendAsync`, `Publish`, `PublishAsync` | `IHandleRequests<T>`, `IHandleRequestsAsync<T>` |
@@ -61,6 +70,8 @@ Hover to see *"No dispatch call found for 'MessageTypeName'"*.
 | **ConduitR** | `Send` | `IRequestHandler<T>` |
 | **FluentValidation** | — | `IValidator<T>` (cross-cutting) |
 | **Custom dispatchers** | Heuristic fallback | — |
+
+✦ Shown in the **Pipeline Behaviors** sub-menu.
 
 ---
 

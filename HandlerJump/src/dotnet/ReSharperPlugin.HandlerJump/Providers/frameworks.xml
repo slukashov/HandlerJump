@@ -18,13 +18,15 @@
   <Framework assembly="MediatR">
 
     <Mapping dispatch="MediatR.ISender" method="Send">
-      <Handler clrName="MediatR.IRequestHandler`1" kind="Handler" />
-      <Handler clrName="MediatR.IRequestHandler`2" kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`1"    kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`2"    kind="Handler" />
+      <Handler clrName="MediatR.IPipelineBehavior`2"  kind="PipelineBehavior" />
     </Mapping>
 
     <Mapping dispatch="MediatR.IMediator" method="Send">
-      <Handler clrName="MediatR.IRequestHandler`1" kind="Handler" />
-      <Handler clrName="MediatR.IRequestHandler`2" kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`1"    kind="Handler" />
+      <Handler clrName="MediatR.IRequestHandler`2"    kind="Handler" />
+      <Handler clrName="MediatR.IPipelineBehavior`2"  kind="PipelineBehavior" />
     </Mapping>
 
     <Mapping dispatch="MediatR.IMediator" method="Publish">

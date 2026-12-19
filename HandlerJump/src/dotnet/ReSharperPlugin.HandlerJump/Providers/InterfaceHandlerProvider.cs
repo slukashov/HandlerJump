@@ -70,7 +70,8 @@ public sealed class InterfaceHandlerProvider : IMessageNavigationProvider
                     if (!seenIfaces.Add(handlerInterface.GetClrName().FullName))
                         continue;
 
-                    foreach (var cls in SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module))
+                    var matchOpenGeneric = handlerDesc.Kind == TargetKind.PipelineBehavior;
+                    foreach (var cls in SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module, matchOpenGeneric))
                     {
                         if (!seen.Add(cls.GetClrName().FullName))
                             continue;

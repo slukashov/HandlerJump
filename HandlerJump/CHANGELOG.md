@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [1.2.0]
 
 ### Added
+- **Pipeline Behaviors in navigation popup** — the **Alt+Enter** popup on a dispatch call now includes a **Pipeline Behaviors** sub-menu, shown between Handlers and Validators, listing all `IPipelineBehavior<TRequest, TResponse>` implementations (MediatR) and Wolverine middleware (`IWolverineExtension` implementors and `[MiddlewarePolicy]`-annotated classes). Open-generic behaviors (e.g. `LoggingBehavior<TRequest, TResponse>`) are matched when the dispatched message type satisfies the type parameter's constraints.
+- **Same popup from message class** — the **Alt+Enter** popup on a message type class/record also surfaces pipeline behaviors, giving the same complete picture from the message declaration.
 - **No-handler gutter warning** — when a dispatch call is recognised but no handler exists, a yellow warning gutter icon appears with the tooltip *"No handler found for 'MessageTypeName'"*, making the gap explicit instead of silently invisible.
 - **"Create handler" quick-fix** — `Alt+Enter` on the warning icon scaffolds the missing handler class at the bottom of the current file, using the correct interface and method signature for the detected framework (MediatR, Mediator, MassTransit, NServiceBus, Rebus, Paramore.Brighter, Wolverine, Cortex.Mediator, ConduitR, or a generic fallback).
 - **NServiceBus support** — `IMessageSession.Send` navigates to `IHandleMessages<T>` and `IHandleTimeouts<T>` handlers; `IMessageSession.Publish` navigates to `IHandleMessages<T>` handlers.

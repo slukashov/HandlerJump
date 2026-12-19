@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Application.Parts;
+using JetBrains.Metadata.Reader.Impl;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.Caches;
@@ -23,6 +24,12 @@ public sealed class WolverineConventionProvider : IMessageNavigationProvider
 
     private const string WOLVERINE_ASSEMBLY_MARKER = "Wolverine";
     private const string WOLVERINE_HANDLER_ATTRIBUTE = "Wolverine.WolverineHandlerAttribute";
+    private const string WOLVERINE_MIDDLEWARE_POLICY_ATTRIBUTE = "Wolverine.MiddlewarePolicyAttribute";
+    private const string WOLVERINE_EXTENSION_INTERFACE = "Wolverine.IWolverineExtension";
+
+    // Short name suffixes used to narrow the class scan for [MiddlewarePolicy] attribution.
+    private static readonly IReadOnlyList<string> _middlewareNameSuffixes =
+        new[] { "Middleware", "Policy", "Behavior", "Interceptor", "Filter" };
 
     private readonly ConcurrentDictionary<IPsiModule, bool> _activeCache = new();
 
@@ -114,6 +121,47 @@ public sealed class WolverineConventionProvider : IMessageNavigationProvider
         }
 
         return false;
+    }
+
+    // Returns Wolverine middleware classes: implementors of IWolverineExtension and
+    // classes carrying [MiddlewarePolicy]. These are cross-cutting and are shown for
+    // every dispatch call in a Wolverine-enabled project.
+    public IEnumerable<NavigationTarget> FindPipelineBehaviors(ISymbolScope scope)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        // IWolverineExtension implementors via the inheritor index.
+        var iWolverineExt = scope.GetTypeElementByCLRName(new ClrTypeName(WOLVERINE_EXTENSION_INTERFACE));
+        if (iWolverineExt != null)
+        {
+            foreach (var candidate in scope.GetPossibleInheritors(iWolverineExt.ShortName))
+            {
+                if (candidate is not IClass cls || cls.IsAbstract)
+                    continue;
+                if (seen.Add(cls.GetClrName().FullName))
+                    yield return new NavigationTarget(cls, TargetKind.PipelineBehavior, SymbolLookupHelper.FormatLabel(cls));
+            }
+        }
+
+        // [MiddlewarePolicy]-annotated classes — narrow by naming convention to avoid a
+        // full solution scan; classes using this attribute typically end in a recognisable suffix.
+        foreach (var shortName in scope.GetAllShortNames())
+        {
+            if (!_middlewareNameSuffixes.Any(suffix =>
+                    shortName.EndsWith(suffix, StringComparison.Ordinal)))
+                continue;
+
+            foreach (var elem in scope.GetElementsByShortName(shortName))
+            {
+                if (elem is not IClass cls || cls.IsAbstract)
+                    continue;
+                if (!cls.GetAttributeInstances(inherit: false).Any(a =>
+                        a.GetAttributeType().GetClrName().FullName == WOLVERINE_MIDDLEWARE_POLICY_ATTRIBUTE))
+                    continue;
+                if (seen.Add(cls.GetClrName().FullName))
+                    yield return new NavigationTarget(cls, TargetKind.PipelineBehavior, SymbolLookupHelper.FormatLabel(cls));
+            }
+        }
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
