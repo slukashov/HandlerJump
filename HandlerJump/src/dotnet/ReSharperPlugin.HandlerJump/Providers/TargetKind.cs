@@ -5,6 +5,7 @@ public enum TargetKind
     MessageType,
     Handler,
     Consumer,
+    PipelineBehavior,
     Validator,
     Test
 }

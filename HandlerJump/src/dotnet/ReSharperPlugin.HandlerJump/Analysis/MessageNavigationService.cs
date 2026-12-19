@@ -97,7 +97,10 @@ public sealed class MessageNavigationService
         if (results.Count == 0 && _fallbackProvider.IsActiveForProject(module))
             results.AddRange(_fallbackProvider.FindTargets(messageType, scope));
 
-        // Cross-cutting: validators always appended
+        // Cross-cutting: pipeline behaviors and validators always appended.
+        if (_wolverineProvider.IsActiveForProject(module))
+            results.AddRange(_wolverineProvider.FindPipelineBehaviors(scope));
+
         if (_fluentProvider.IsActiveForProject(module))
             results.AddRange(_fluentProvider.FindTargets(messageType, scope));
 
@@ -107,7 +110,7 @@ public sealed class MessageNavigationService
         return Deduplicate(results);
     }
 
-    // Returns all handlers, consumers, validators, and tests for a known message type.
+    // Returns all handlers, consumers, pipeline behaviors, validators, and tests for a known message type.
     // Used by MessageTypeNavigationContextAction when the caret is on the message class itself.
     public IReadOnlyList<NavigationTarget> FindTargetsForMessageType(
         ITypeElement messageType,
@@ -125,6 +128,9 @@ public sealed class MessageNavigationService
 
         if (results.Count == 0 && _fallbackProvider.IsActiveForProject(module))
             results.AddRange(_fallbackProvider.FindTargets(messageType, scope));
+
+        if (_wolverineProvider.IsActiveForProject(module))
+            results.AddRange(_wolverineProvider.FindPipelineBehaviors(scope));
 
         if (_fluentProvider.IsActiveForProject(module))
             results.AddRange(_fluentProvider.FindTargets(messageType, scope));
