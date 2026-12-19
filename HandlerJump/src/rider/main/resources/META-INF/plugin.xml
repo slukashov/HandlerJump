@@ -42,6 +42,11 @@
     message type is never dispatched in production code. Use <b>Alt+Enter</b> to
     suppress with a <code>// HandlerJump disable DeadHandler</code> comment.
   </li>
+  <li>
+    <b>No-handler warning &amp; scaffold</b> — when a dispatch call has no matching handler,
+    a yellow gutter icon shows <i>"No handler found for 'X'"</i>. Use <b>Alt+Enter</b> to
+    scaffold the missing handler class with the correct interface for the detected framework.
+  </li>
 </ul>
 
 <h3>Supported frameworks</h3>

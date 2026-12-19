@@ -9,6 +9,7 @@ using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Tree;
 using ReSharperPlugin.HandlerJump.Analysis;
 using ReSharperPlugin.HandlerJump.DeadHandler;
+using ReSharperPlugin.HandlerJump.NoHandler;
 using ReSharperPlugin.HandlerJump.Providers;
 
 namespace ReSharperPlugin.HandlerJump.Hints;
@@ -33,10 +34,10 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
     {
         var consumer = new FilteringHighlightingConsumer(
             DaemonProcess.SourceFile,
-            (IFile)File,
+            File,
             DaemonProcess.ContextBoundSettingsStore);
 
-        File.ProcessThisAndDescendants(this, (IHighlightingConsumer)consumer);
+        File.ProcessThisAndDescendants(this, consumer);
 
         committer(new DaemonStageResult(consumer.CollectHighlightings()));
     }
@@ -122,9 +123,6 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         IInvocationExpression invocation,
         IHighlightingConsumer consumer)
     {
-        if (!_hintsEnabled)
-            return;
-
         var module = invocation.GetPsiModule();
 
         if (!_navService.IsKnownDispatchCall(invocation, module))
@@ -133,9 +131,16 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         var targets = _navService.FindTargets(invocation, module);
         if (targets.Count == 0)
         {
-            consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
+            if (_navService.TryExtractMessageType(invocation, module, out var messageType) && messageType != null)
+                consumer.AddHighlighting(new NoHandlerGutterHighlighting(invocation, messageType.ShortName));
+
+            if (_hintsEnabled)
+                consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
             return;
         }
+
+        if (!_hintsEnabled)
+            return;
 
         var handlerCount = targets.Count(t => t.Kind is TargetKind.Handler or TargetKind.Consumer);
         var validatorCount = targets.Count(t => t.Kind == TargetKind.Validator);

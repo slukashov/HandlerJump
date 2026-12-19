@@ -2,13 +2,13 @@ name: Build
 
 "on":
   push:
-    branches: [ main ]
+    branches: [ main, develop, release/** ]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
       - '.gitignore'
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop, release/** ]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
