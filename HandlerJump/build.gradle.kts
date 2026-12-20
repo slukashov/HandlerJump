@@ -142,6 +142,7 @@ dependencies {
         // TODO: add plugins
         // bundledPlugin("uml")
         // bundledPlugin("com.jetbrains.ChooseRuntime:1.0.9")
+        bundledModule("intellij.rider.rdclient.dotnet")
     }
 }
 

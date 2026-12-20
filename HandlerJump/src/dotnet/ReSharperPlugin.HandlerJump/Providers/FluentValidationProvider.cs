@@ -9,6 +9,7 @@ using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Providers;
 
@@ -19,8 +20,19 @@ public sealed class FluentValidationProvider : IMessageNavigationProvider
     private const string ABSTRACT_VALIDATOR_CLR_NAME = "FluentValidation.AbstractValidator`1";
     private const string VALIDATOR_CLR_NAME = "FluentValidation.IValidator`1";
 
+    private readonly HandlerJumpSettingsCache _settings;
+
+    public FluentValidationProvider(HandlerJumpSettingsCache settings)
+    {
+        _settings = settings;
+    }
+
     public bool IsActiveForProject(IPsiModule module)
-        => SymbolLookupHelper.IsAssemblyReferenced(module, FLUENT_VALIDATION_ASSEMBLY);
+    {
+        if (!_settings.EnableFluentValidation)
+            return false;
+        return SymbolLookupHelper.IsAssemblyReferenced(module, FLUENT_VALIDATION_ASSEMBLY);
+    }
 
     // FluentValidation is cross-cutting: does not detect dispatch calls itself.
     // The orchestrator always calls FindTargets on it after a primary provider resolves TMessage.
