@@ -35,7 +35,7 @@ repositories {
 }
 
 tasks.wrapper {
-    gradleVersion = "8.8"
+    gradleVersion = "8.14.4"
     distributionType = Wrapper.DistributionType.ALL
     distributionUrl = "https://cache-redirector.jetbrains.com/services.gradle.org/distributions/gradle-${gradleVersion}-all.zip"
 }
@@ -55,7 +55,17 @@ sourceSets {
 }
 
 tasks.compileKotlin {
-    kotlinOptions { jvmTarget = "17" }
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
+
+fun runProcess(cmd: List<String>, dir: File, captureStdout: Boolean = false): String {
+    val builder = ProcessBuilder(cmd).directory(dir)
+    if (!captureStdout) builder.inheritIO()
+    val proc = builder.start()
+    val output = if (captureStdout) proc.inputStream.bufferedReader().readText().trim() else ""
+    val exit = proc.waitFor()
+    if (exit != 0) throw GradleException("Process exited with $exit: ${cmd.joinToString(" ")}")
+    return output
 }
 
 val setBuildTool by tasks.registering {
@@ -64,15 +74,10 @@ val setBuildTool by tasks.registering {
         var args = mutableListOf("msbuild")
 
         if (isWindows) {
-            val stdout = ByteArrayOutputStream()
-            exec {
-                executable("${rootDir}\\tools\\vswhere.exe")
-                args("-latest", "-property", "installationPath", "-products", "*")
-                standardOutput = stdout
-                workingDir(rootDir)
-            }
-
-            val directory = stdout.toString().trim()
+            val directory = runProcess(
+                listOf("${rootDir}\\tools\\vswhere.exe", "-latest", "-property", "installationPath", "-products", "*"),
+                rootDir, captureStdout = true
+            )
             if (directory.isNotEmpty()) {
                 val files = FileNameFinder().getFileNames("${directory}\\MSBuild", "**/MSBuild.exe")
                 extra["executable"] = files.get(0)
@@ -91,30 +96,23 @@ val compileDotNet by tasks.registering {
     dependsOn(setBuildTool)
     doLast {
         val executable: String by setBuildTool.get().extra
+        @Suppress("UNCHECKED_CAST")
         val arguments = (setBuildTool.get().extra["args"] as List<String>).toMutableList()
         arguments.add("/t:Restore;Rebuild")
-        exec {
-            executable(executable)
-            args(arguments)
-            workingDir(rootDir)
-        }
+        runProcess(listOf(executable) + arguments, rootDir)
     }
 }
 
 val testDotNet by tasks.registering {
     doLast {
-        exec {
-            executable("dotnet")
-            args("test","${DotnetSolution}","--logger","GitHubActions")
-            workingDir(rootDir)
-        }
+        runProcess(listOf("dotnet", "test", "${DotnetSolution}", "--logger", "GitHubActions"), rootDir)
     }
 }
 
 tasks.buildPlugin {
     doLast {
         copy {
-            from("${buildDir}/distributions/${rootProject.name}-${version}.zip")
+            from(layout.buildDirectory.dir("distributions").get().asFile.resolve("${rootProject.name}-${version}.zip"))
             into("${rootDir}/output")
         }
 
@@ -126,27 +124,25 @@ tasks.buildPlugin {
         }.take(1).joinToString()
 
         val executable: String by setBuildTool.get().extra
+        @Suppress("UNCHECKED_CAST")
         val arguments = (setBuildTool.get().extra["args"] as List<String>).toMutableList()
         arguments.add("/t:Pack")
         arguments.add("/p:PackageOutputPath=${rootDir}/output")
         arguments.add("/p:PackageReleaseNotes=${changeNotes}")
         arguments.add("/p:PackageVersion=${version}")
-        exec {
-            executable(executable)
-            args(arguments)
-            workingDir(rootDir)
-        }
+        runProcess(listOf(executable) + arguments, rootDir)
     }
 }
 
 dependencies {
     intellijPlatform {
-        rider(ProductVersion, useInstaller = false)
+        rider(ProductVersion) { useInstaller = false }
         jetbrainsRuntime()
 
         // TODO: add plugins
         // bundledPlugin("uml")
         // bundledPlugin("com.jetbrains.ChooseRuntime:1.0.9")
+        bundledModule("intellij.rider.rdclient.dotnet")
     }
 }
 

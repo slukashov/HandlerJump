@@ -9,7 +9,9 @@ using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Tree;
 using ReSharperPlugin.HandlerJump.Analysis;
 using ReSharperPlugin.HandlerJump.DeadHandler;
+using ReSharperPlugin.HandlerJump.NoHandler;
 using ReSharperPlugin.HandlerJump.Providers;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Hints;
 
@@ -17,26 +19,29 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
 {
     private readonly MessageNavigationService _navService;
     private readonly bool _hintsEnabled;
+    private readonly HintVerbosity _verbosity;
 
     public HandlerJumpDaemonStageProcess(
         IDaemonProcess process,
         ICSharpFile file,
         MessageNavigationService navService,
-        bool hintsEnabled)
+        bool hintsEnabled,
+        HintVerbosity verbosity = HintVerbosity.Full)
         : base(process, file)
     {
         _navService = navService;
         _hintsEnabled = hintsEnabled;
+        _verbosity = verbosity;
     }
 
     public override void Execute(Action<DaemonStageResult> committer)
     {
         var consumer = new FilteringHighlightingConsumer(
             DaemonProcess.SourceFile,
-            (IFile)File,
+            File,
             DaemonProcess.ContextBoundSettingsStore);
 
-        File.ProcessThisAndDescendants(this, (IHighlightingConsumer)consumer);
+        File.ProcessThisAndDescendants(this, consumer);
 
         committer(new DaemonStageResult(consumer.CollectHighlightings()));
     }
@@ -88,7 +93,7 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         while (node != null)
         {
             if (node is ICommentNode comment &&
-                comment.GetText().Contains("HandlerJump disable DeadHandler"))
+                comment.GetText().Contains("HandlerJump disable DeadHandler", StringComparison.Ordinal))
                 return true;
 
             if (node is IWhitespaceNode || (node is ITokenNode && node.GetText() is "\r\n" or "\n" or "\r"))
@@ -122,9 +127,6 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         IInvocationExpression invocation,
         IHighlightingConsumer consumer)
     {
-        if (!_hintsEnabled)
-            return;
-
         var module = invocation.GetPsiModule();
 
         if (!_navService.IsKnownDispatchCall(invocation, module))
@@ -133,28 +135,48 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         var targets = _navService.FindTargets(invocation, module);
         if (targets.Count == 0)
         {
-            consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
+            if (_navService.TryExtractMessageType(invocation, module, out var messageType) && messageType != null)
+                consumer.AddHighlighting(new NoHandlerGutterHighlighting(invocation, messageType.ShortName));
+
+            if (_hintsEnabled)
+                consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
             return;
         }
 
-        var handlerCount = targets.Count(t => t.Kind is TargetKind.Handler or TargetKind.Consumer);
-        var validatorCount = targets.Count(t => t.Kind == TargetKind.Validator);
-
-        var parts = new List<string>();
-        if (handlerCount > 0)
-            parts.Add($"{handlerCount} handler{(handlerCount == 1 ? "" : "s")}");
-        if (validatorCount > 0)
-            parts.Add($"{validatorCount} validator{(validatorCount == 1 ? "" : "s")}");
-
-        // response type from first handler with 2-param response interface
-        var responseType = _navService.FindResponseType(invocation, module);
-        if (responseType != null)
-            parts.Add($"→ {responseType.GetPresentableName(CSharpLanguage.Instance)}");
-
-        if (parts.Count == 0)
+        if (!_hintsEnabled || _verbosity == HintVerbosity.Off)
             return;
 
-        var hintText = $"// {string.Join(" · ", parts)}";
+        string hintText;
+
+        if (_verbosity == HintVerbosity.Count)
+        {
+            var total = targets.Count(t => t.Kind is not TargetKind.Test);
+            if (total == 0)
+                return;
+            hintText = $"// {total}";
+        }
+        else
+        {
+            var handlerCount = targets.Count(t => t.Kind is TargetKind.Handler or TargetKind.Consumer);
+            var validatorCount = targets.Count(t => t.Kind == TargetKind.Validator);
+
+            var parts = new List<string>();
+            if (handlerCount > 0)
+                parts.Add($"{handlerCount} handler{(handlerCount == 1 ? "" : "s")}");
+            if (validatorCount > 0)
+                parts.Add($"{validatorCount} validator{(validatorCount == 1 ? "" : "s")}");
+
+            // response type from first handler with 2-param response interface
+            var responseType = _navService.FindResponseType(invocation, module);
+            if (responseType != null)
+                parts.Add($"→ {responseType.GetPresentableName(CSharpLanguage.Instance)}");
+
+            if (parts.Count == 0)
+                return;
+
+            hintText = $"// {string.Join(" · ", parts)}";
+        }
+
         consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, hintText));
     }
 }

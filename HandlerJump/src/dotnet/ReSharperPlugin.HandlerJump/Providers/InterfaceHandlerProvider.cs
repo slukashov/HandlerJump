@@ -12,6 +12,7 @@ using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Resolve;
 using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Providers;
 
@@ -19,11 +20,21 @@ namespace ReSharperPlugin.HandlerJump.Providers;
 public sealed class InterfaceHandlerProvider : IMessageNavigationProvider
 {
     private readonly ConcurrentDictionary<IPsiModule, bool> _activeCache = new();
+    private readonly HandlerJumpSettingsCache _settings;
+
+    public InterfaceHandlerProvider(HandlerJumpSettingsCache settings)
+    {
+        _settings = settings;
+    }
 
     public bool IsActiveForProject(IPsiModule module)
-        => _activeCache.GetOrAdd(module, m =>
+    {
+        if (!_settings.EnableInterfaceProvider)
+            return false;
+        return _activeCache.GetOrAdd(module, m =>
             FrameworkDescriptors.Mappings.Any(map =>
                 SymbolLookupHelper.IsAssemblyReferenced(m, map.Dispatch.AssemblyMarker)));
+    }
 
     public bool TryExtractMessageType(IInvocationExpression invocation, out ITypeElement? messageType)
     {
@@ -70,7 +81,20 @@ public sealed class InterfaceHandlerProvider : IMessageNavigationProvider
                     if (!seenIfaces.Add(handlerInterface.GetClrName().FullName))
                         continue;
 
-                    foreach (var cls in SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module))
+                    IEnumerable<IClass> implementors;
+                    if (handlerDesc.Kind == TargetKind.Saga)
+                    {
+                        implementors = handlerDesc.ClrName.Contains("SagaStateMachine", StringComparison.Ordinal)
+                            ? SymbolLookupHelper.FindStateMachineSagaImplementors(scope, handlerInterface, messageType, messageType.Module)
+                            : SymbolLookupHelper.FindPlainSagaImplementors(scope, handlerInterface, messageType, messageType.Module);
+                    }
+                    else
+                    {
+                        var matchOpenGeneric = handlerDesc.Kind == TargetKind.PipelineBehavior;
+                        implementors = SymbolLookupHelper.FindImplementors(scope, handlerInterface, messageType, messageType.Module, matchOpenGeneric);
+                    }
+
+                    foreach (var cls in implementors)
                     {
                         if (!seen.Add(cls.GetClrName().FullName))
                             continue;

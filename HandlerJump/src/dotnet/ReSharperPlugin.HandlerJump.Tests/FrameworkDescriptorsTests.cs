@@ -37,7 +37,7 @@ public class FrameworkDescriptorsTests
     }
 
     [Test]
-    public void MappingsMediatRISenderSend_AllHandlersHaveKindHandler()
+    public void MappingsMediatRISenderSend_RequestHandlerEntriesHaveKindHandler()
     {
         var mapping = FrameworkDescriptors.Mappings
             .First(m =>
@@ -45,9 +45,23 @@ public class FrameworkDescriptorsTests
                 m.Dispatch.MethodName == "Send");
 
         Assert.That(mapping.Handlers, Is.Not.Empty);
-        foreach (var handler in mapping.Handlers)
+        foreach (var handler in mapping.Handlers.Where(h => h.ClrName.StartsWith("MediatR.IRequestHandler", StringComparison.Ordinal)))
             Assert.That(handler.Kind, Is.EqualTo(TargetKind.Handler),
                 $"Handler {handler.ClrName} should have kind Handler");
+    }
+
+    [Test]
+    public void MappingsMediatRISenderSend_IncludesIPipelineBehavior2_WithKindPipelineBehavior()
+    {
+        var mapping = FrameworkDescriptors.Mappings
+            .First(m =>
+                m.Dispatch.InterfaceName == "MediatR.ISender" &&
+                m.Dispatch.MethodName == "Send");
+
+        var pipeline = mapping.Handlers.FirstOrDefault(h => h.ClrName == "MediatR.IPipelineBehavior`2");
+        Assert.That(pipeline, Is.Not.Null,
+            "MediatR.ISender.Send must include IPipelineBehavior`2");
+        Assert.That(pipeline!.Kind, Is.EqualTo(TargetKind.PipelineBehavior));
     }
 
     [Test]
@@ -142,8 +156,8 @@ public class FrameworkDescriptorsTests
             .Select(m => m.Dispatch.MethodName)
             .ToArray();
 
-        Assert.That(methods, Contains.Item("Send"),      "Rebus IBus must map Send");
-        Assert.That(methods, Contains.Item("Publish"),   "Rebus IBus must map Publish");
+        Assert.That(methods, Contains.Item("Send"), "Rebus IBus must map Send");
+        Assert.That(methods, Contains.Item("Publish"), "Rebus IBus must map Publish");
         Assert.That(methods, Contains.Item("SendLocal"), "Rebus IBus must map SendLocal");
     }
 
@@ -173,9 +187,9 @@ public class FrameworkDescriptorsTests
             .Select(m => m.Dispatch.MethodName)
             .ToArray();
 
-        Assert.That(methods, Contains.Item("Send"),         "Brighter must map Send");
-        Assert.That(methods, Contains.Item("SendAsync"),    "Brighter must map SendAsync");
-        Assert.That(methods, Contains.Item("Publish"),      "Brighter must map Publish");
+        Assert.That(methods, Contains.Item("Send"), "Brighter must map Send");
+        Assert.That(methods, Contains.Item("SendAsync"), "Brighter must map SendAsync");
+        Assert.That(methods, Contains.Item("Publish"), "Brighter must map Publish");
         Assert.That(methods, Contains.Item("PublishAsync"), "Brighter must map PublishAsync");
     }
 

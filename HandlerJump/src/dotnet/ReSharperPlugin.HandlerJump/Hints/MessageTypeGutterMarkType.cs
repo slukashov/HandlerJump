@@ -31,8 +31,7 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
         var solution = hint.Solution;
         var navService = solution.GetComponent<MessageNavigationService>();
         var module = typeDecl.GetPsiModule();
-        var typeElement = typeDecl.DeclaredElement as ITypeElement;
-        if (typeElement == null)
+        if (typeDecl.DeclaredElement is not ITypeElement typeElement)
             return [];
 
         var targets = navService.FindTargetsForMessageType(typeElement, module);

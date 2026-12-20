@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using JetBrains.Application.Parts;
+using JetBrains.Lifetimes;
 using JetBrains.Metadata.Reader.API;
 using JetBrains.Metadata.Reader.Impl;
 using JetBrains.ProjectModel;
@@ -12,27 +15,52 @@ using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Tree;
 using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Providers;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Analysis;
 
 [SolutionComponent(Instantiation.DemandAnyThreadSafe)]
 public sealed class MessageNavigationService
 {
+    // ConditionalWeakTable keys on PSI node identity. When a file is edited, old nodes
+    // are replaced and become unreachable → GC'd automatically.
+    // _cacheGeneration is bumped when settings change so stale entries from the same
+    // PSI node (file not edited, but settings toggled) are recomputed on next access.
+    private readonly ConditionalWeakTable<IInvocationExpression, CacheEntry> _targetsCache = new();
+    private int _cacheGeneration;
+
+    private sealed class CacheEntry
+    {
+        public int Generation;
+        public IReadOnlyList<NavigationTarget> Targets = Array.Empty<NavigationTarget>();
+    }
+
     private readonly InterfaceHandlerProvider _interfaceProvider;
     private readonly WolverineConventionProvider _wolverineProvider;
     private readonly FluentValidationProvider _fluentProvider;
     private readonly CustomCqrsFallbackProvider _fallbackProvider;
+    private readonly AttributeHandlerProvider _attributeProvider;
+    private readonly UserDefinedFrameworkProvider _userDefinedProvider;
+    private readonly HandlerJumpSettingsCache _settings;
 
     public MessageNavigationService(
+        Lifetime lifetime,
         InterfaceHandlerProvider interfaceProvider,
         WolverineConventionProvider wolverineProvider,
         FluentValidationProvider fluentProvider,
-        CustomCqrsFallbackProvider fallbackProvider)
+        CustomCqrsFallbackProvider fallbackProvider,
+        AttributeHandlerProvider attributeProvider,
+        UserDefinedFrameworkProvider userDefinedProvider,
+        HandlerJumpSettingsCache settings)
     {
         _interfaceProvider = interfaceProvider;
         _wolverineProvider = wolverineProvider;
         _fluentProvider = fluentProvider;
         _fallbackProvider = fallbackProvider;
+        _attributeProvider = attributeProvider;
+        _userDefinedProvider = userDefinedProvider;
+        _settings = settings;
+        settings.AdviseChanged(lifetime, () => Interlocked.Increment(ref _cacheGeneration));
     }
 
     // Returns true when the invocation matches any known dispatch signature.
@@ -43,17 +71,39 @@ public sealed class MessageNavigationService
         {
             _interfaceProvider,
             _wolverineProvider,
-            _fallbackProvider
+            _fallbackProvider,
+            _userDefinedProvider
         };
-        return allProviders.Where(provider => provider.IsActiveForProject(module))
-            .Any(provider => provider.TryExtractMessageType(invocation, out _));
+        if (allProviders.Where(provider => provider.IsActiveForProject(module))
+            .Any(provider => provider.TryExtractMessageType(invocation, out _)))
+            return true;
+
+        // Also check attribute-based cloud dispatch (string-keyed, not type-keyed).
+        return _attributeProvider.IsActiveForProject(module) &&
+               _attributeProvider.TryExtractDispatchKey(invocation, out _);
     }
 
     // Returns all navigation targets for a dispatch call invocation.
-    // Wraps the entire lookup in a compilation context so cross-module type
-    // resolution (GetTypeElementsByCLRName, GetPossibleInheritors) works
-    // regardless of which thread or daemon phase the caller runs on.
+    // Results are cached by PSI node identity: when a file is edited, the old
+    // IInvocationExpression is replaced and the stale entry is GC'd automatically.
+    // This makes repeated calls (daemon inlay hint + context action IsAvailable) instant.
     public IReadOnlyList<NavigationTarget> FindTargets(
+        IInvocationExpression invocation,
+        IPsiModule module)
+    {
+        var gen = Volatile.Read(ref _cacheGeneration);
+        if (_targetsCache.TryGetValue(invocation, out var entry) && entry.Generation == gen)
+            return entry.Targets;
+
+        var result = FindTargetsCore(invocation, module);
+        // GetOrCreateValue races; last writer wins — both values are equivalent at the same generation.
+        var stored = _targetsCache.GetOrCreateValue(invocation);
+        stored.Generation = gen;
+        stored.Targets = result;
+        return result;
+    }
+
+    private IReadOnlyList<NavigationTarget> FindTargetsCore(
         IInvocationExpression invocation,
         IPsiModule module)
     {
@@ -81,6 +131,25 @@ public sealed class MessageNavigationService
             // messageType was set by fallback
         }
 
+        // User-defined framework provider
+        if (messageType == null &&
+            _userDefinedProvider.IsActiveForProject(module) &&
+            _userDefinedProvider.TryExtractMessageType(invocation, out messageType))
+        {
+            // messageType was set by user-defined provider
+        }
+
+        // Attribute-based cloud dispatch path: string-keyed, runs independently of type-based path.
+        if (_attributeProvider.IsActiveForProject(module) &&
+            _attributeProvider.TryExtractDispatchKey(invocation, out var dispatchKey) &&
+            dispatchKey != null)
+        {
+            var cloudResults = new List<NavigationTarget>(
+                _attributeProvider.FindTargets(dispatchKey, scope));
+            if (cloudResults.Count > 0)
+                return Deduplicate(cloudResults);
+        }
+
         if (messageType == null)
             return Array.Empty<NavigationTarget>();
 
@@ -93,21 +162,28 @@ public sealed class MessageNavigationService
         if (_wolverineProvider.IsActiveForProject(module))
             results.AddRange(_wolverineProvider.FindTargets(messageType, scope));
 
+        if (_userDefinedProvider.IsActiveForProject(module))
+            results.AddRange(_userDefinedProvider.FindTargets(messageType, scope));
+
         // If still empty, try fallback handlers
         if (results.Count == 0 && _fallbackProvider.IsActiveForProject(module))
             results.AddRange(_fallbackProvider.FindTargets(messageType, scope));
 
-        // Cross-cutting: validators always appended
+        // Cross-cutting: pipeline behaviors and validators always appended.
+        if (_wolverineProvider.IsActiveForProject(module))
+            results.AddRange(_wolverineProvider.FindPipelineBehaviors(scope));
+
         if (_fluentProvider.IsActiveForProject(module))
             results.AddRange(_fluentProvider.FindTargets(messageType, scope));
 
         // Convention-based test class lookup (after handlers/validators are known).
-        results.AddRange(TestClassFinder.FindTests(messageType, results, scope));
+        if (_settings.ShowTestClasses)
+            results.AddRange(TestClassFinder.FindTests(messageType, results, scope));
 
         return Deduplicate(results);
     }
 
-    // Returns all handlers, consumers, validators, and tests for a known message type.
+    // Returns all handlers, consumers, pipeline behaviors, validators, and tests for a known message type.
     // Used by MessageTypeNavigationContextAction when the caret is on the message class itself.
     public IReadOnlyList<NavigationTarget> FindTargetsForMessageType(
         ITypeElement messageType,
@@ -123,13 +199,20 @@ public sealed class MessageNavigationService
         if (_wolverineProvider.IsActiveForProject(module))
             results.AddRange(_wolverineProvider.FindTargets(messageType, scope));
 
+        if (_userDefinedProvider.IsActiveForProject(module))
+            results.AddRange(_userDefinedProvider.FindTargets(messageType, scope));
+
         if (results.Count == 0 && _fallbackProvider.IsActiveForProject(module))
             results.AddRange(_fallbackProvider.FindTargets(messageType, scope));
+
+        if (_wolverineProvider.IsActiveForProject(module))
+            results.AddRange(_wolverineProvider.FindPipelineBehaviors(scope));
 
         if (_fluentProvider.IsActiveForProject(module))
             results.AddRange(_fluentProvider.FindTargets(messageType, scope));
 
-        results.AddRange(TestClassFinder.FindTests(messageType, results, scope));
+        if (_settings.ShowTestClasses)
+            results.AddRange(TestClassFinder.FindTests(messageType, results, scope));
 
         return Deduplicate(results);
     }
@@ -156,7 +239,8 @@ public sealed class MessageNavigationService
             ? new NavigationTarget[] { new(handlerElement, TargetKind.Handler, handlerElement.ShortName) }
             : Array.Empty<NavigationTarget>();
 
-        results.AddRange(TestClassFinder.FindTests(messageType, handlerTargets, scope));
+        if (_settings.ShowTestClasses)
+            results.AddRange(TestClassFinder.FindTests(messageType, handlerTargets, scope));
 
         return Deduplicate(results);
     }
@@ -173,7 +257,8 @@ public sealed class MessageNavigationService
             _interfaceProvider,
             _wolverineProvider,
             _fluentProvider,
-            _fallbackProvider
+            _fallbackProvider,
+            _userDefinedProvider
         };
 
         foreach (var provider in providers)
@@ -209,6 +294,10 @@ public sealed class MessageNavigationService
             _fallbackProvider.TryExtractMessageType(invocation, out messageType))
             return true;
 
+        if (_userDefinedProvider.IsActiveForProject(module) &&
+            _userDefinedProvider.TryExtractMessageType(invocation, out messageType))
+            return true;
+
         return false;
     }
 
@@ -228,7 +317,7 @@ public sealed class MessageNavigationService
         {
             foreach (var handlerDesc in handlers)
             {
-                if (!handlerDesc.ClrName.EndsWith("`2"))
+                if (!handlerDesc.ClrName.EndsWith("`2", StringComparison.Ordinal))
                     continue;
 
                 var handlerInterfaces = scope.GetTypeElementsByCLRName(new ClrTypeName(handlerDesc.ClrName));
@@ -332,6 +421,11 @@ public sealed class MessageNavigationService
                 case IInterface:
                     continue;
             }
+
+            // Skip types with no source declarations — they live in referenced assemblies
+            // and cannot be navigated to by the user (e.g. library pipeline behaviors).
+            if (target.Target.GetDeclarations().Count == 0)
+                continue;
 
             if (seen.Add(target.Target.GetClrName().FullName))
                 result.Add(target);

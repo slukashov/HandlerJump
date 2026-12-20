@@ -10,14 +10,21 @@ using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Resolve;
 using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Providers;
 
 [SolutionComponent(Instantiation.DemandAnyThreadSafe)]
 public sealed class CustomCqrsFallbackProvider : IMessageNavigationProvider
 {
-    // Active when no recognized third-party library is present, or always as last resort.
-    public bool IsActiveForProject(IPsiModule module) => true;
+    private readonly HandlerJumpSettingsCache _settings;
+
+    public CustomCqrsFallbackProvider(HandlerJumpSettingsCache settings)
+    {
+        _settings = settings;
+    }
+
+    public bool IsActiveForProject(IPsiModule module) => _settings.EnableHeuristicFallback;
 
     public bool TryExtractMessageType(IInvocationExpression invocation, out ITypeElement? messageType)
     {
@@ -34,7 +41,8 @@ public sealed class CustomCqrsFallbackProvider : IMessageNavigationProvider
         if (result.DeclaredElement is not IMethod method)
             return false;
 
-        if (!FrameworkDescriptors.HeuristicDispatchMethodNames.Contains(method.ShortName, StringComparer.Ordinal))
+        if (!FrameworkDescriptors.HeuristicDispatchMethodNames.Contains(method.ShortName, StringComparer.Ordinal) &&
+            !_settings.GetCustomDispatchMethods().Contains(method.ShortName, StringComparer.Ordinal))
             return false;
 
         var args = invocation.Arguments;

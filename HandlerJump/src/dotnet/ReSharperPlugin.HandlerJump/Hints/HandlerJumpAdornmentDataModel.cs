@@ -23,7 +23,7 @@ public sealed class HandlerJumpAdornmentDataModel : IAdornmentDataModel
     private readonly MessageNavigationService _navService;
 
     public AdornmentData Data { get; }
-    public IPresentableItem ContextMenuTitle => null;
+    public IPresentableItem? ContextMenuTitle => null;
     public IEnumerable<BulbMenuItem> ContextMenuItems => EmptyList<BulbMenuItem>.Instance;
     public TextRange? SelectionRange => null;
 
@@ -45,7 +45,7 @@ public sealed class HandlerJumpAdornmentDataModel : IAdornmentDataModel
             AdornmentKind.Default);
     }
 
-    public void ExecuteNavigation(PopupWindowContextSource popupWindowContextSource)
+    public void ExecuteNavigation(PopupWindowContextSource? popupWindowContextSource)
     {
         _solution.GetComponent<IShellLocks>().ExecuteOrQueueReadLock(
             "HandlerJump.HintNavigate",
