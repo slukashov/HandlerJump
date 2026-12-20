@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class WolverineScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["Wolverine"];
+    public IReadOnlyList<string> Markers => ["Wolverine"];
     public IReadOnlyList<string> AssemblyNames => ["Wolverine"];
 
     public string Build(string messageTypeName) =>

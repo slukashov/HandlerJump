@@ -25,7 +25,7 @@
         <Compile Include="ClrNameHelperTests.cs" />
         <Compile Include="CreateHandlerScaffoldTests.cs" />
         <Compile Include="FrameworkDescriptorsTests.cs" />
-        <Compile Include="AttributeHandlerProviderTests.cs" />
+        <Compile Include="DependencyGraphExporterTests.cs" />
         <Compile Include="PipelineBehaviorTests.cs" />
         <Compile Include="SagaNavigationTests.cs" />
         <Compile Include="SymbolLookupHelperFormatLabelTests.cs" />

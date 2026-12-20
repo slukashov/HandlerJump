@@ -89,7 +89,7 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         while (node != null)
         {
             if (node is ICommentNode comment &&
-                comment.GetText().Contains("HandlerJump disable DeadHandler"))
+                comment.GetText().Contains("HandlerJump disable DeadHandler", StringComparison.Ordinal))
                 return true;
 
             if (node is IWhitespaceNode || (node is ITokenNode && node.GetText() is "\r\n" or "\n" or "\r"))

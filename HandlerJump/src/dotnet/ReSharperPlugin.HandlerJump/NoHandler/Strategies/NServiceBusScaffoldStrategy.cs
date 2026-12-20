@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class NServiceBusScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["NServiceBus"];
+    public IReadOnlyList<string> Markers => ["NServiceBus"];
     public IReadOnlyList<string> AssemblyNames => ["NServiceBus"];
 
     public string Build(string messageTypeName) =>

@@ -156,8 +156,8 @@ public class FrameworkDescriptorsTests
             .Select(m => m.Dispatch.MethodName)
             .ToArray();
 
-        Assert.That(methods, Contains.Item("Send"),      "Rebus IBus must map Send");
-        Assert.That(methods, Contains.Item("Publish"),   "Rebus IBus must map Publish");
+        Assert.That(methods, Contains.Item("Send"), "Rebus IBus must map Send");
+        Assert.That(methods, Contains.Item("Publish"), "Rebus IBus must map Publish");
         Assert.That(methods, Contains.Item("SendLocal"), "Rebus IBus must map SendLocal");
     }
 
@@ -187,9 +187,9 @@ public class FrameworkDescriptorsTests
             .Select(m => m.Dispatch.MethodName)
             .ToArray();
 
-        Assert.That(methods, Contains.Item("Send"),         "Brighter must map Send");
-        Assert.That(methods, Contains.Item("SendAsync"),    "Brighter must map SendAsync");
-        Assert.That(methods, Contains.Item("Publish"),      "Brighter must map Publish");
+        Assert.That(methods, Contains.Item("Send"), "Brighter must map Send");
+        Assert.That(methods, Contains.Item("SendAsync"), "Brighter must map SendAsync");
+        Assert.That(methods, Contains.Item("Publish"), "Brighter must map Publish");
         Assert.That(methods, Contains.Item("PublishAsync"), "Brighter must map PublishAsync");
     }
 

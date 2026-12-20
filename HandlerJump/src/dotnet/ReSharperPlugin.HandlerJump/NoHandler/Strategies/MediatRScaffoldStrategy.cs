@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class MediatRScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["MediatR", "ConduitR"];
+    public IReadOnlyList<string> Markers => ["MediatR", "ConduitR"];
     public IReadOnlyList<string> AssemblyNames => ["MediatR", "ConduitR"];
 
     public string Build(string messageTypeName) =>

@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class CortexMediatorScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["Cortex.Mediator"];
+    public IReadOnlyList<string> Markers => ["Cortex.Mediator"];
     public IReadOnlyList<string> AssemblyNames => ["Cortex.Mediator"];
 
     public string Build(string messageTypeName) =>
