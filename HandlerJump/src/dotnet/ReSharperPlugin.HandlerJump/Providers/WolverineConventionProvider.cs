@@ -12,6 +12,7 @@ using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Resolve;
 using JetBrains.ReSharper.Psi.Util;
 using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Providers;
 
@@ -32,9 +33,19 @@ public sealed class WolverineConventionProvider : IMessageNavigationProvider
         new[] { "Middleware", "Policy", "Behavior", "Interceptor", "Filter" };
 
     private readonly ConcurrentDictionary<IPsiModule, bool> _activeCache = new();
+    private readonly HandlerJumpSettingsCache _settings;
+
+    public WolverineConventionProvider(HandlerJumpSettingsCache settings)
+    {
+        _settings = settings;
+    }
 
     public bool IsActiveForProject(IPsiModule module)
-        => _activeCache.GetOrAdd(module, psiModule => SymbolLookupHelper.IsAssemblyReferenced(psiModule, WOLVERINE_ASSEMBLY_MARKER));
+    {
+        if (!_settings.EnableWolverineConvention)
+            return false;
+        return _activeCache.GetOrAdd(module, psiModule => SymbolLookupHelper.IsAssemblyReferenced(psiModule, WOLVERINE_ASSEMBLY_MARKER));
+    }
 
 
     public bool TryExtractMessageType(IInvocationExpression invocation, out ITypeElement? messageType)

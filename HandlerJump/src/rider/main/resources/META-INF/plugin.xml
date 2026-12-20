@@ -30,6 +30,7 @@
     <b>Handler count inlay hints</b> — a dimmed inline hint shows
     <code>// 2 handlers · 1 validator → OrderResult</code> next to every dispatch call.
     Click the hint to navigate. Shows <code>// no handler</code> when no handler is found.
+    Verbosity is configurable: Full, Count only, or Off.
   </li>
   <li>
     <b>Message type gutter icon</b> — a gutter icon appears on every
@@ -62,6 +63,13 @@
     a single message's pipeline. An export button lets you copy or save the diagram as
     Mermaid (<code>.mmd</code>) or PlantUML (<code>.puml</code>).
   </li>
+  <li>
+    <b>Settings page</b> — configure every aspect of the plugin under
+    <b>Settings → Tools → HandlerJump</b>: toggle individual providers, control inlay hint
+    verbosity, show or hide test classes in the navigation popup, and define custom dispatch
+    method names or entirely custom framework mappings. All changes apply immediately without
+    an IDE restart.
+  </li>
 </ul>
 
 <h3>Supported frameworks</h3>
@@ -76,13 +84,17 @@
   <li>Rebus</li>
   <li>NServiceBus</li>
   <li>Paramore.Brighter</li>
-  <li>Custom CQRS dispatchers (heuristic fallback)</li>
+  <li>Custom CQRS dispatchers (heuristic fallback + user-defined framework entries)</li>
 </ul>
 ]]>
   </description>
 
   <extensions defaultExtensionNs="com.intellij">
     <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
+    <applicationConfigurable parentId="tools"
+                             instance="io.github.slukashov.handlerjump.HandlerJumpOptionsPage"
+                             id="HandlerJump.OptionsPage"
+                             displayName="HandlerJump"/>
     <notificationGroup id="HandlerJump" displayType="BALLOON" isLogByDefault="true"/>
     <!-- Polls for the done flag written by ShowFlowContextAction (C# Alt+Enter action) -->
     <projectService serviceImplementation="io.github.slukashov.handlerjump.GraphAutoOpenService"/>

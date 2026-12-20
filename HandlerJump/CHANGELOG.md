@@ -4,14 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Added
-- **Cloud-messaging handler navigation** — when Azure Service Bus (`Azure.Messaging.ServiceBus`), AWS SQS (`AWSSDK.SQS`), or MassTransit SQS (`MassTransit.AmazonSQS`) is referenced, `Alt+Enter` on a dispatch call whose first argument is a string topic/queue literal now opens a **Cloud Handlers** sub-menu. It lists all handler classes annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attributes that match the dispatched string key. Parameter-level trigger attributes (Azure Functions style) are also matched.
-
 ## [1.2.0]
 
 ### Added
+- **Settings page** — a dedicated **Settings → Tools → HandlerJump** page lets you configure every aspect of the plugin without editing config files. Changes apply immediately — no IDE restart required.
+  - **Providers** — toggle each navigation provider on or off individually: Interface-based handlers (MediatR / Wolverine / MassTransit), Wolverine convention-based handlers, FluentValidation validators, and the heuristic fallback for custom dispatchers.
+  - **Navigation** — show or hide test classes in the navigation popup.
+  - **Inlay Hints** — choose hint verbosity: *Full* (`// 2 handlers · 1 validator → OrderResult`), *Count only* (`// 3`), or *Off*.
+  - **Custom Dispatch Methods** — supply additional method names (semicolon-separated) that HandlerJump should treat as dispatch calls alongside the built-in set.
+  - **Custom Framework Entries** — define entirely custom framework mappings in `DispatchInterface|HandlerInterface|MethodName` format, one per line, for in-house CQRS dispatchers not covered by the heuristic fallback.
+- **Cloud-messaging handler navigation** — when Azure Service Bus (`Azure.Messaging.ServiceBus`), AWS SQS (`AWSSDK.SQS`), or MassTransit SQS (`MassTransit.AmazonSQS`) is referenced, `Alt+Enter` on a dispatch call whose first argument is a string topic/queue literal now opens a **Cloud Handlers** sub-menu. It lists all handler classes annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attributes that match the dispatched string key. Parameter-level trigger attributes (Azure Functions style) are also matched.
+
 - **Dependency Graph tool window** — a dedicated *HandlerJump* panel (bottom bar) renders the dependency graph as an interactive HTML flow diagram. Each message is shown as a colour-coded horizontal chain: `[Message] → [Pipeline Behaviors…] → [Handlers / Consumers / Sagas]`. Validators are listed in a separate *validates:* row below the chain so the execution order stays accurate. A download icon button in the tool window toolbar opens a dropdown with four options: *Copy Mermaid (.mmd)*, *Copy PlantUML (.puml)*, *Save as .mmd…*, and *Save as .puml…*. The Save dialogs use IntelliJ's native file chooser, correctly themed for the IDE.
 - **Alt+Enter preview** — `Alt+Enter` on any dispatch call now includes *"Preview dependency flow for 'X'…"* at the top of the popup. Clicking it opens the tool window and renders only that message's pipeline — no IDE restart or manual export step required.
 - **Library behavior filtering** — pipeline behaviors from NuGet packages (assemblies not owned by the solution) are excluded from the preview, keeping the diagram focused on user-written code.

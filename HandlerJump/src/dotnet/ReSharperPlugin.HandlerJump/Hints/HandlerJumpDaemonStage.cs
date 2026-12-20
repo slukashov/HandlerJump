@@ -4,6 +4,7 @@ using JetBrains.ReSharper.Feature.Services.Daemon;
 using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.TextControl.DocumentMarkup.Adornments.IntraTextAdornments;
 using ReSharperPlugin.HandlerJump.Analysis;
+using ReSharperPlugin.HandlerJump.Settings;
 
 namespace ReSharperPlugin.HandlerJump.Hints;
 
@@ -11,10 +12,12 @@ namespace ReSharperPlugin.HandlerJump.Hints;
 public sealed class HandlerJumpDaemonStage : CSharpDaemonStageBase
 {
     private readonly MessageNavigationService _navService;
+    private readonly HandlerJumpSettingsCache _settings;
 
-    public HandlerJumpDaemonStage(MessageNavigationService navService)
+    public HandlerJumpDaemonStage(MessageNavigationService navService, HandlerJumpSettingsCache settings)
     {
         _navService = navService;
+        _settings = settings;
     }
 
     protected override IDaemonStageProcess? CreateProcess(
@@ -27,6 +30,7 @@ public sealed class HandlerJumpDaemonStage : CSharpDaemonStageBase
             return null;
 
         var hintsEnabled = settings.GetValue<GeneralInlayHintsOptions, bool>(s => s.EnableInlayHints);
-        return new HandlerJumpDaemonStageProcess(process, file, _navService, hintsEnabled);
+        var verbosity = _settings.HintVerbosity;
+        return new HandlerJumpDaemonStageProcess(process, file, _navService, hintsEnabled, verbosity);
     }
 }

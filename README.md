@@ -105,6 +105,52 @@ The `MessageNavigationService` wires all providers together, deduplicates result
 
 ---
 
+## Settings
+
+Open **Settings / Preferences → Tools → HandlerJump** to configure the plugin. All changes apply immediately — no IDE restart needed.
+
+### Providers
+
+| Setting | Default | Description |
+| :--- | :---: | :--- |
+| Interface-based handlers (MediatR, Wolverine, MassTransit) | ✅ | Enables `InterfaceHandlerProvider`. Disable to skip interface-based lookup entirely. |
+| Wolverine convention-based handlers | ✅ | Enables `WolverineConventionProvider` (finds `Handle` / `Consume` methods). |
+| FluentValidation validators | ✅ | Enables `FluentValidationProvider`. Disable to hide validators from the popup. |
+| Heuristic fallback (custom naming conventions) | ✅ | Enables `CustomCqrsFallbackProvider` for in-house dispatchers not covered by other providers. |
+
+### Navigation
+
+| Setting | Default | Description |
+| :--- | :---: | :--- |
+| Show test classes in navigation popup | ✅ | Includes `*Tests` / `*Spec` classes in the **Related Tests** sub-menu. Disable to keep the popup focused on production code. |
+
+### Inlay Hints
+
+| Verbosity | Example |
+| :--- | :--- |
+| **Full** *(default)* | `// 2 handlers · 1 validator → OrderResult` |
+| **Count only** | `// 3` |
+| **Off** | *(no hint shown)* |
+
+### Custom Dispatch Methods
+
+Additional method names that HandlerJump treats as dispatch calls, alongside the built-in list (`Send`, `Publish`, `InvokeAsync`, …). Enter names separated by semicolons:
+
+```
+DispatchCommand;ExecuteQuery;Enqueue
+```
+
+### Custom Framework Entries
+
+User-defined framework mappings for in-house CQRS dispatchers not covered by the heuristic fallback. Enter one mapping per line in `DispatchInterface|HandlerInterface|MethodName` format:
+
+```
+IMyBus|IMyHandler<>|Handle
+ICommandDispatcher|ICommandHandler<>|Execute
+```
+
+---
+
 ## Installation
 
 ### From JetBrains Marketplace
