@@ -4,6 +4,7 @@ using System.Linq;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.Caches;
 using JetBrains.ReSharper.Psi.Modules;
+using JetBrains.ReSharper.Psi.Resolve;
 using JetBrains.ReSharper.Psi.Util;
 
 namespace ReSharperPlugin.HandlerJump.Analysis;
@@ -14,7 +15,7 @@ internal static class SymbolLookupHelper
         module.GetPsiServices().Symbols.GetSymbolScope(LibrarySymbolScope.FULL, caseSensitive: true);
 
     internal static bool IsAssemblyReferenced(IPsiModule module, string markerFragment) =>
-        module.GetPsiServices().Modules.GetModules().Any(m => m.Name.Contains(markerFragment));
+        module.GetPsiServices().Modules.GetModules().Any(m => m.Name.Contains(markerFragment, StringComparison.Ordinal));
 
     // Finds all non-abstract classes that implement `genericInterface` with `messageType`
     // as the first type argument, searching the solution-wide scope AND each project
@@ -117,51 +118,119 @@ internal static class SymbolLookupHelper
             if (firstArgElem.Equals(messageType) || firstArgElem.GetClrName().FullName == targetClrName)
                 return true;
 
-            // Open generic: type parameter — include when the message type satisfies its constraints.
-            if (firstArgElem is ITypeParameter typeParam &&
-                TypeParameterApplicableToMessage(typeParam, messageType))
-                return true;
+            // Open generic: type parameter.
+            // IMPORTANT: subst[domain[0]] gives the INTERFACE's type parameter (no constraints).
+            // Use cls.TypeParameters[0] instead — that is the CLASS's declared parameter,
+            // which carries the actual "where TRequest : IMyConstraint" constraints.
+            if (firstArgElem is ITypeParameter)
+            {
+                var classParam = cls.TypeParameters.Count > 0 ? cls.TypeParameters[0] : (ITypeParameter)firstArgElem;
+                if (TypeParameterApplicableToMessage(classParam, messageType))
+                    return true;
+            }
         }
         return false;
     }
 
-    // Returns true when every class-based constraint of typeParam is a supertype of messageType.
+    // Returns true when every class-based constraint of typeParam is satisfied by messageType.
     // Primitive constraints (notnull, class, struct) carry no ITypeElement and are skipped.
+    // Closed-generic constraints (e.g. IRequest<BenefitsResult>) are matched with full type-arg
+    // fidelity so that IRequest<A> and IRequest<B> are not treated as the same constraint.
     private static bool TypeParameterApplicableToMessage(ITypeParameter typeParam, ITypeElement messageType)
     {
         var constraints = typeParam.GetAllSuperTypes();
-        if (constraints.Length == 0) return true;
+        if (constraints.Length == 0)
+            return true;
 
-        var messageBaseNames = BuildBaseNameSet(messageType);
         foreach (var constraint in constraints)
         {
-            var constraintElem = constraint.GetTypeElement();
-            if (constraintElem == null) continue;                   // primitive constraint
-            if (constraintElem is ITypeParameter) continue;         // another type param
-            var clrName = constraintElem.GetClrName().FullName;
-            if (clrName is "System.Object" or "System.ValueType") continue;
-            if (!messageBaseNames.Contains(BaseName(clrName)))
+            if (!MessageSatisfiesConstraint(messageType, constraint))
                 return false;
         }
         return true;
     }
 
-    private static HashSet<string> BuildBaseNameSet(ITypeElement type)
+    private static bool MessageSatisfiesConstraint(ITypeElement messageType, IType constraint)
     {
-        var names = new HashSet<string>(StringComparer.Ordinal) { BaseName(type.GetClrName().FullName) };
-        foreach (var st in type.GetAllSuperTypes())
+        if (constraint is not IDeclaredType declaredConstraint)
+            return true; // primitive — skip
+        var constraintElem = declaredConstraint.GetTypeElement();
+        if (constraintElem == null)
+            return true;
+        if (constraintElem is ITypeParameter)
+            return true;                   // another type param — skip
+        var clrName = constraintElem.GetClrName().FullName;
+        if (clrName is "System.Object" or "System.ValueType")
+            return true;
+
+        var baseConstraintName = BaseName(clrName);
+        var constraintSubst = declaredConstraint.GetSubstitution();
+
+        // Does the constraint use closed (non-type-parameter) type arguments?
+        var hasClosedArgs = constraintSubst.Domain.Count > 0 &&
+            constraintSubst.Domain.Any(p => constraintSubst[p].GetTypeElement() is not ITypeParameter);
+
+        // Check messageType itself first.
+        if (BaseName(messageType.GetClrName().FullName) == baseConstraintName)
+            return true;
+
+        // Check every supertype of messageType.
+        foreach (var superType in messageType.GetAllSuperTypes())
         {
-            var elem = st.GetTypeElement();
-            if (elem != null) names.Add(BaseName(elem.GetClrName().FullName));
+            if (superType is not IDeclaredType declaredSuper)
+                continue;
+            var superElem = declaredSuper.GetTypeElement();
+            if (superElem == null)
+                continue;
+            if (BaseName(superElem.GetClrName().FullName) != baseConstraintName)
+                continue;
+
+            // For non-generic / open-generic constraints a base-name match is sufficient.
+            if (!hasClosedArgs)
+                return true;
+
+            // For closed-generic constraints verify type arguments match.
+            if (ConstraintTypeArgsMatch(constraintElem, constraintSubst, declaredSuper.GetSubstitution()))
+                return true;
         }
-        return names;
+
+        return false;
+    }
+
+    // Returns true when every type-argument position in constraintSubst either is an open
+    // type parameter (wildcard) or matches the corresponding slot in superSubst.
+    private static bool ConstraintTypeArgsMatch(
+        ITypeElement constraintElem,
+        ISubstitution constraintSubst,
+        ISubstitution superSubst)
+    {
+        foreach (var typeParam in constraintElem.TypeParameters)
+        {
+            var constraintArg = constraintSubst[typeParam];
+            if (constraintArg.GetTypeElement() is ITypeParameter)
+                continue; // open in constraint — wildcard
+
+            var superArg = superSubst[typeParam];
+            if (superArg.GetTypeElement() is ITypeParameter)
+                continue; // open in super — skip
+
+            var constraintArgElem = constraintArg.GetTypeElement();
+            var superArgElem = superArg.GetTypeElement();
+            if (constraintArgElem == null || superArgElem == null)
+                continue;
+
+            if (BaseName(constraintArgElem.GetClrName().FullName) !=
+                BaseName(superArgElem.GetClrName().FullName))
+                return false;
+        }
+        return true;
     }
 
     // Strips the generic arity suffix (e.g. "MediatR.IRequest`1" → "MediatR.IRequest").
     // Internal for unit testing.
     internal static string BaseName(string clrName)
     {
-        var idx = clrName.IndexOf('`');
+        var idx = clrName.IndexOf("`", StringComparison.Ordinal);
         return idx >= 0 ? clrName.Substring(0, idx) : clrName;
     }
 
@@ -289,7 +358,8 @@ internal static class SymbolLookupHelper
         foreach (var superType in cls.GetAllSuperTypes())
         {
             var typeElem = superType.GetTypeElement();
-            if (typeElem == null) continue;
+            if (typeElem == null)
+                continue;
 
             var baseName = BaseName(typeElem.GetClrName().FullName);
             if (baseName != "MassTransit.IAmStartedByMessages" &&
@@ -298,7 +368,8 @@ internal static class SymbolLookupHelper
 
             var subst = superType.GetSubstitution();
             var domain = subst.Domain;
-            if (domain.Count == 0) continue;
+            if (domain.Count == 0)
+                continue;
 
             var firstArgElem = subst[domain[0]].GetTypeElement();
             if (firstArgElem?.GetClrName().FullName == targetClrName)
@@ -322,16 +393,20 @@ internal static class SymbolLookupHelper
                 IField field => field.Type,
                 _ => null
             };
-            if (memberType is not IDeclaredType declaredType) continue;
+            if (memberType is not IDeclaredType declaredType)
+                continue;
 
             var typeElem = declaredType.GetTypeElement();
-            if (typeElem == null) continue;
+            if (typeElem == null)
+                continue;
 
-            if (BaseName(typeElem.GetClrName().FullName) != massTransitEventBaseName) continue;
+            if (BaseName(typeElem.GetClrName().FullName) != massTransitEventBaseName)
+                continue;
 
             var subst = declaredType.GetSubstitution();
             var domain = subst.Domain;
-            if (domain.Count == 0) continue;
+            if (domain.Count == 0)
+                continue;
 
             var firstArgElem = subst[domain[0]].GetTypeElement();
             if (firstArgElem?.GetClrName().FullName == targetClrName)

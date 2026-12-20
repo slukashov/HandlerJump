@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class MassTransitScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["MassTransit"];
+    public IReadOnlyList<string> Markers => ["MassTransit"];
     public IReadOnlyList<string> AssemblyNames => ["MassTransit"];
 
     public string Build(string messageTypeName) =>

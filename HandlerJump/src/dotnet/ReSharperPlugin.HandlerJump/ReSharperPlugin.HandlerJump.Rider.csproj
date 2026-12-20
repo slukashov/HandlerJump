@@ -6,7 +6,7 @@
         <RootNamespace>$(AssemblyName)</RootNamespace>
         <IsPackable>false</IsPackable>
         <DefineConstants>$(DefineConstants);RIDER</DefineConstants>
-        <NoWarn>$(NoWarn);CS8632;MSB3245;NU1608;NU1701;NU1603</NoWarn>
+        <NoWarn>$(NoWarn);MSB3245;NU1608;NU1701;NU1603</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

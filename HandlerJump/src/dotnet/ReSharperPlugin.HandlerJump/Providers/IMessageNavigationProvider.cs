@@ -9,7 +9,7 @@ namespace ReSharperPlugin.HandlerJump.Providers;
 public interface IMessageNavigationProvider
 {
     bool IsActiveForProject(IPsiModule module);
-    bool TryExtractMessageType(IInvocationExpression invocation, out ITypeElement messageType);
+    bool TryExtractMessageType(IInvocationExpression invocation, out ITypeElement? messageType);
     IEnumerable<NavigationTarget> FindTargets(ITypeElement messageType, ISymbolScope scope);
-    bool TryExtractMessageFromHandler(IClassDeclaration classDecl, out ITypeElement messageType);
+    bool TryExtractMessageFromHandler(IClassDeclaration classDecl, out ITypeElement? messageType);
 }

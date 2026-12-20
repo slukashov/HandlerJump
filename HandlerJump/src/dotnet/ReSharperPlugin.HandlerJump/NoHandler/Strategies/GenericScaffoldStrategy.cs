@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class GenericScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => [];
+    public IReadOnlyList<string> Markers => [];
     public IReadOnlyList<string> AssemblyNames => [];
 
     public string Build(string messageTypeName) =>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using JetBrains.Application.Parts;
 using JetBrains.Metadata.Reader.API;
 using JetBrains.Metadata.Reader.Impl;
@@ -18,6 +19,11 @@ namespace ReSharperPlugin.HandlerJump.Analysis;
 [SolutionComponent(Instantiation.DemandAnyThreadSafe)]
 public sealed class MessageNavigationService
 {
+    // ConditionalWeakTable keys on PSI node identity. When a file is edited, the old
+    // IInvocationExpression nodes are replaced, old entries become unreachable and are
+    // GC'd automatically — no manual invalidation needed.
+    private readonly ConditionalWeakTable<IInvocationExpression, IReadOnlyList<NavigationTarget>> _targetsCache = new();
+
     private readonly InterfaceHandlerProvider _interfaceProvider;
     private readonly WolverineConventionProvider _wolverineProvider;
     private readonly FluentValidationProvider _fluentProvider;
@@ -58,10 +64,25 @@ public sealed class MessageNavigationService
     }
 
     // Returns all navigation targets for a dispatch call invocation.
-    // Wraps the entire lookup in a compilation context so cross-module type
-    // resolution (GetTypeElementsByCLRName, GetPossibleInheritors) works
-    // regardless of which thread or daemon phase the caller runs on.
+    // Results are cached by PSI node identity: when a file is edited, the old
+    // IInvocationExpression is replaced and the stale entry is GC'd automatically.
+    // This makes repeated calls (daemon inlay hint + context action IsAvailable) instant.
     public IReadOnlyList<NavigationTarget> FindTargets(
+        IInvocationExpression invocation,
+        IPsiModule module)
+    {
+        if (_targetsCache.TryGetValue(invocation, out var cached))
+            return cached;
+
+        var result = FindTargetsCore(invocation, module);
+        // Add if absent; ignore if another thread raced us — either value is equivalent.
+        try
+        { _targetsCache.Add(invocation, result); }
+        catch (ArgumentException) { }
+        return result;
+    }
+
+    private IReadOnlyList<NavigationTarget> FindTargetsCore(
         IInvocationExpression invocation,
         IPsiModule module)
     {
@@ -253,7 +274,7 @@ public sealed class MessageNavigationService
         {
             foreach (var handlerDesc in handlers)
             {
-                if (!handlerDesc.ClrName.EndsWith("`2"))
+                if (!handlerDesc.ClrName.EndsWith("`2", StringComparison.Ordinal))
                     continue;
 
                 var handlerInterfaces = scope.GetTypeElementsByCLRName(new ClrTypeName(handlerDesc.ClrName));

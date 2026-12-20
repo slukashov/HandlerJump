@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class ParamoreBrighterScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["Paramore.Brighter"];
+    public IReadOnlyList<string> Markers => ["Paramore.Brighter"];
     public IReadOnlyList<string> AssemblyNames => ["Paramore.Brighter"];
 
     public string Build(string messageTypeName) =>

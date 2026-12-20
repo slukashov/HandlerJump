@@ -4,7 +4,7 @@ using ReSharperPlugin.HandlerJump.NoHandler;
 namespace ReSharperPlugin.HandlerJump.Tests;
 
 /// <summary>
-/// Unit tests for <see cref="HandlerScaffoldBuilder.Build"/>.
+/// Unit tests for <see cref="HandlerScaffoldBuilder.Build(string,string)"/>.
 /// Verifies that each supported framework produces a correctly shaped handler stub,
 /// and that the generic fallback fires when nothing matches.
 /// </summary>

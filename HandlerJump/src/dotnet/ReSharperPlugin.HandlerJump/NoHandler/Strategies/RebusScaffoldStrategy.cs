@@ -4,7 +4,7 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 sealed class RebusScaffoldStrategy : IHandlerScaffoldStrategy
 {
-    public IReadOnlyList<string> Markers       => ["Rebus"];
+    public IReadOnlyList<string> Markers => ["Rebus"];
     public IReadOnlyList<string> AssemblyNames => ["Rebus"];
 
     public string Build(string messageTypeName) =>

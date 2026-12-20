@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Xml.Linq;
 using NUnit.Framework;
@@ -83,18 +84,18 @@ public class PipelineBehaviorTests
 
         foreach (var mapping in mappings)
             Assert.That(
-                mapping.Handlers.Any(h => h.ClrName.Contains("IPipelineBehavior")),
+                mapping.Handlers.Any(h => h.ClrName.Contains("IPipelineBehavior", StringComparison.Ordinal)),
                 Is.False,
                 "Publish does not run pipeline behaviors — IPipelineBehavior must not be registered for it");
     }
 
     // ── SymbolLookupHelper.BaseName ──────────────────────────────────────────
 
-    [TestCase("MediatR.IRequest`1",          ExpectedResult = "MediatR.IRequest")]
-    [TestCase("MediatR.IPipelineBehavior`2",  ExpectedResult = "MediatR.IPipelineBehavior")]
-    [TestCase("System.Object",               ExpectedResult = "System.Object")]
-    [TestCase("MyNs.MyType",                 ExpectedResult = "MyNs.MyType")]
-    [TestCase("",                            ExpectedResult = "")]
+    [TestCase("MediatR.IRequest`1", ExpectedResult = "MediatR.IRequest")]
+    [TestCase("MediatR.IPipelineBehavior`2", ExpectedResult = "MediatR.IPipelineBehavior")]
+    [TestCase("System.Object", ExpectedResult = "System.Object")]
+    [TestCase("MyNs.MyType", ExpectedResult = "MyNs.MyType")]
+    [TestCase("", ExpectedResult = "")]
     public string BaseName_StripsArityCorrectly(string clrName)
         => SymbolLookupHelper.BaseName(clrName);
 

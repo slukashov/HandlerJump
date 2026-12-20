@@ -1,7 +1,7 @@
 # HandlerJump
 
 <p align="center">
-  <img src="icon.svg" alt="HandlerJump" width="160" />
+  <img src="HandlerJump/src/rider/main/resources/META-INF/pluginIcon.svg" alt="HandlerJump" width="160" />
 </p>
 
 **CQRS & Message Bus Navigator for JetBrains Rider**
@@ -23,7 +23,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Smart Multi-Target Chooser** — Jumps immediately when there is a single handler, or opens a grouped Rider popup (**Handlers / Consumers** → **Cloud Handlers** → **Sagas** → **Pipeline Behaviors** → **Validators** → **Related Tests**) when multiple targets exist.
 - **Cloud Handler Navigation (Azure Service Bus / AWS SQS)** — When a dispatch call passes a string topic or queue name as its first argument and the project references `Azure.Messaging.ServiceBus`, `AWSSDK.SQS`, or `MassTransit.AmazonSQS`, the popup shows a **Cloud Handlers** sub-menu listing every class annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attribute whose value matches the dispatched string. Parameter-level trigger attributes (Azure Functions style) are also matched.
 - **Saga Navigation (MassTransit)** — The popup includes a **Sagas** sub-menu listing both plain sagas (classes implementing `ISaga` + `IAmStartedByMessages<T>` or `IHandleMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>` subclasses) where the state machine declares an `Event<TMessage>` field matching the dispatched message type.
-- **Pipeline Behaviors Navigation** — The popup includes a **Pipeline Behaviors** sub-menu listing every `IPipelineBehavior<TRequest, TResponse>` implementation (MediatR) and Wolverine middleware (`IWolverineExtension`, `[MiddlewarePolicy]`). Open-generic cross-cutting behaviors (e.g. `LoggingBehavior<TRequest, TResponse>`) are matched against the dispatched message type's constraints, so logging, validation, and transaction interceptors are always surfaced alongside handlers.
+- **Pipeline Behaviors Navigation** — The popup includes a **Pipeline Behaviors** sub-menu listing every `IPipelineBehavior<TRequest, TResponse>` implementation (MediatR) and Wolverine middleware (`IWolverineExtension`, `[MiddlewarePolicy]`). Open-generic cross-cutting behaviors are matched using module-scope filtering: only behaviors from projects reachable from the message type's project are shown, eliminating false positives from unrelated domain modules.
 - **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
 - **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
 - **"No handler" Inline Warning** — When a dispatch call has no registered handler, the hint turns into a warning-coloured `// no handler` annotation so the gap is immediately visible.
@@ -38,6 +38,10 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Framework-Agnostic Fallback** — Works out of the box with custom in-house `ICommandHandler<T>` / `IQueryHandler<T>` dispatchers without requiring any third-party library.
 - **Dead Handler Warning** — A yellow gutter icon flags any handler class whose message type is never dispatched in production code (dispatch calls only in test projects are still flagged). `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadHandler` comment.
 - **Context Actions** — `Alt+Enter` on a dispatch call or handler class to trigger navigation without needing to click the gutter icon.
+- **Dependency Graph Tool Window** — a dedicated *HandlerJump* panel (bottom bar) renders the dependency graph as a colour-coded HTML flow diagram. Each message appears as a horizontal chain: `[Message] → [Pipeline Behaviors…] → [Handlers / Consumers / Sagas]`. Validators are listed in a separate *validates:* row below the chain.
+- **Alt+Enter Preview Flow** — `Alt+Enter` on any dispatch call includes *"Preview dependency flow for 'X'…"* at the top of the popup. One click opens the tool window and renders only that message's pipeline — no manual export step.
+- **Diagram Export** — a toolbar button in the tool window opens a dropdown to *Copy Mermaid*, *Copy PlantUML*, *Save as .mmd…*, or *Save as .puml…* using IntelliJ's native file chooser.
+- **Library Behavior Filtering** — pipeline behaviors from NuGet packages are excluded from all diagrams, keeping graphs focused on user-written code.
 
 ---
 
@@ -89,7 +93,7 @@ await _sender.Send(cmd)         public class CreateOrderHandler
 | `CustomCqrsFallbackProvider` | Heuristic method-name matching for custom dispatchers |
 | `TestClassFinder` | Finds `*Tests` / `*Spec` classes named after the message or its handler |
 
-The `MessageNavigationService` wires all providers together, deduplicates results, and sorts production targets ahead of test projects.
+The `MessageNavigationService` wires all providers together, deduplicates results, sorts production targets ahead of test projects, and caches results by PSI node identity so repeated lookups (daemon inlay hint + context-action `IsAvailable`) are instant.
 
 ### Context Actions
 
@@ -97,6 +101,7 @@ The `MessageNavigationService` wires all providers together, deduplicates result
 | :--- | :--- |
 | `DispatchCallNavigationContextAction` | `Alt+Enter` on a dispatch call expression |
 | `HandlerClassNavigationContextAction` | `Alt+Enter` inside a handler/consumer/validator class body |
+| `ShowFlowContextAction` | `Alt+Enter` → *"Preview dependency flow for 'X'…"* on a dispatch call |
 
 ---
 
@@ -169,6 +174,7 @@ HandlerJump/
 │   │   ├── ReSharperPlugin.HandlerJump/           # C# plugin backend (ReSharper SDK)
 │   │   │   ├── Analysis/                          # MessageNavigationService, SymbolLookupHelper
 │   │   │   ├── DeadHandler/                       # Dead-handler warning, gutter mark, suppress fix
+│   │   │   ├── Export/                            # Dependency graph: exporter, watcher, context action
 │   │   │   ├── Hints/                             # Daemon stage, inlay hints, gutter highlightings
 │   │   │   ├── Navigation/                        # Context actions (Alt+Enter)
 │   │   │   ├── NoHandler/                         # No-handler gutter warning, Create handler quick-fix

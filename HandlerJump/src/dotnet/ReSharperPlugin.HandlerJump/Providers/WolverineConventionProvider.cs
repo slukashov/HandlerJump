@@ -138,7 +138,7 @@ public sealed class WolverineConventionProvider : IMessageNavigationProvider
             {
                 if (candidate is not IClass cls || cls.IsAbstract)
                     continue;
-                if (seen.Add(cls.GetClrName().FullName))
+                if (cls.Module is IProjectPsiModule && seen.Add(cls.GetClrName().FullName))
                     yield return new NavigationTarget(cls, TargetKind.PipelineBehavior, SymbolLookupHelper.FormatLabel(cls));
             }
         }
@@ -154,6 +154,8 @@ public sealed class WolverineConventionProvider : IMessageNavigationProvider
             foreach (var elem in scope.GetElementsByShortName(shortName))
             {
                 if (elem is not IClass cls || cls.IsAbstract)
+                    continue;
+                if (cls.Module is not IProjectPsiModule)
                     continue;
                 if (!cls.GetAttributeInstances(inherit: false).Any(a =>
                         a.GetAttributeType().GetClrName().FullName == WOLVERINE_MIDDLEWARE_POLICY_ATTRIBUTE))

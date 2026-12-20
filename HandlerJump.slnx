@@ -1,9 +1,38 @@
 <Solution>
+  <Folder Name="/rider/">
+    <File Path="HandlerJump\src\rider\main\resources\META-INF\plugin.xml" />
+    <File Path="HandlerJump\src\rider\main\resources\META-INF\pluginIcon.svg" />
+  </Folder>
   <Folder Name="/Solution items/">
     <File Path="AGENTS.md" />
+    <File Path=".gitignore" />
+    <File Path=".editorconfig" />
+    <File Path="HandlerJump\build.gradle.kts" />
+    <File Path="HandlerJump\.gitattributes" />
+    <File Path="HandlerJump\CHANGELOG.md" />
+    <File Path="HandlerJump\dependencies.json" />
+    <File Path="HandlerJump\gradle.properties" />
+    <File Path="HandlerJump\settings.gradle.kts" />
+    <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.Tests.csproj" />
-  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.csproj" />
-  <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.Rider.csproj" />
+  <Folder Name="/Solution items/.github/">
+    <File Path=".github\workflows\build.yml" />
+    <File Path=".github\workflows\publish.yml" />
+  </Folder>
+  <Folder Name="/Solution items/scripts/">
+    <File Path="HandlerJump\buildPlugin.ps1" />
+    <File Path="HandlerJump\gradlew" />
+    <File Path="HandlerJump\gradlew.bat" />
+    <File Path="HandlerJump\publishPlugin.ps1" />
+    <File Path="HandlerJump\runVisualStudio.ps1" />
+    <File Path="HandlerJump\settings.ps1" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.csproj" />
+    <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump/ReSharperPlugin.HandlerJump.Rider.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="HandlerJump/src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.Tests.csproj" />
+  </Folder>
 </Solution>

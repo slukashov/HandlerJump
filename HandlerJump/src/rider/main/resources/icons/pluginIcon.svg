@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="g-border" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#5060e8"/>
+      <stop offset="100%" stop-color="#8030d0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Hexagon fill -->
+  <polygon points="100,6 182,53 182,147 100,194 18,147 18,53"
+           fill="#0d1020"/>
+  <!-- Hexagon border gradient -->
+  <polygon points="100,6 182,53 182,147 100,194 18,147 18,53"
+           fill="none" stroke="url(#g-border)" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Inner subtle white ring -->
+  <polygon points="100,13 176,57 176,143 100,187 24,143 24,57"
+           fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- { curly brace -->
+  <path d="M68,65 C58,65 53,70 53,78 L53,90
+           C53,98 47,102 44,105
+           C47,108 53,112 53,120 L53,132
+           C53,140 58,145 68,145"
+        stroke="white" stroke-width="7" fill="none"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- } curly brace -->
+  <path d="M132,65 C142,65 147,70 147,78 L147,90
+           C147,98 153,102 156,105
+           C153,108 147,112 147,120 L147,132
+           C147,140 142,145 132,145"
+        stroke="white" stroke-width="7" fill="none"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Blue send / upload arrow (left, inside braces) -->
+  <line x1="78" y1="136" x2="78" y2="113"
+        stroke="#4a90ff" stroke-width="6" stroke-linecap="round"/>
+  <polyline points="68,122 78,106 88,122"
+            stroke="#4a90ff" stroke-width="6" fill="none"
+            stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="68" y1="136" x2="88" y2="136"
+        stroke="#4a90ff" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Dashed trajectory arc (inside / below the orange arrow) -->
+  <path d="M83,116 Q105,58 123,112"
+        stroke="#b06020" stroke-width="3" fill="none"
+        stroke-dasharray="6,5" stroke-linecap="round"/>
+
+  <!-- Orange 3-D arc arrow: dark base then bright overlay -->
+  <path d="M83,105 Q105,38 123,100"
+        stroke="#b05010" stroke-width="17" fill="none" stroke-linecap="round"/>
+  <path d="M83,105 Q105,38 123,100"
+        stroke="#ff9030" stroke-width="11" fill="none" stroke-linecap="round"/>
+
+  <!-- Arrowhead  (tip at arc end, pointing down-right)
+       Tangent at t=1 of Q(83,105 → 105,38 → 123,100):
+         2*(123-105, 100-38) = (36,124) → unit ≈ (0.278, 0.961)
+         perp ≈ (0.961, -0.278)
+       Back (25px):  (116.0, 75.9)
+       Wings (±14px perp): (129.5,72.0) and (102.5,79.8)                -->
+  <polygon points="123,100 130,72 103,80" fill="#ff9030"/>
+
+  <!-- Pink crosshair / target (right, inside braces) -->
+  <circle cx="122" cy="125" r="20"
+          stroke="#ff2080" stroke-width="5" fill="none"/>
+  <circle cx="122" cy="125" r="5" fill="#ff2080"/>
+  <line x1="122" y1="99"  x2="122" y2="116"
+        stroke="#ff2080" stroke-width="5" stroke-linecap="round"/>
+  <line x1="122" y1="134" x2="122" y2="151"
+        stroke="#ff2080" stroke-width="5" stroke-linecap="round"/>
+  <line x1="96"  y1="125" x2="113" y2="125"
+        stroke="#ff2080" stroke-width="5" stroke-linecap="round"/>
+  <line x1="131" y1="125" x2="148" y2="125"
+        stroke="#ff2080" stroke-width="5" stroke-linecap="round"/>
+</svg>

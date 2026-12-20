@@ -54,6 +54,14 @@
     a yellow gutter icon shows <i>"No handler found for 'X'"</i>. Use <b>Alt+Enter</b> to
     scaffold the missing handler class with the correct interface for the detected framework.
   </li>
+  <li>
+    <b>Dependency graph tool window</b> — a dedicated <em>HandlerJump</em> panel renders
+    the dependency graph as a colour-coded flow diagram:
+    <code>[Message] → [Pipeline Behaviors] → [Handlers / Consumers / Sagas]</code>.
+    Use <b>Alt+Enter → Preview dependency flow for 'X'…</b> on any dispatch call to preview
+    a single message's pipeline. An export button lets you copy or save the diagram as
+    Mermaid (<code>.mmd</code>) or PlantUML (<code>.puml</code>).
+  </li>
 </ul>
 
 <h3>Supported frameworks</h3>
@@ -75,6 +83,20 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
+    <notificationGroup id="HandlerJump" displayType="BALLOON" isLogByDefault="true"/>
+    <!-- Polls for the done flag written by ShowFlowContextAction (C# Alt+Enter action) -->
+    <projectService serviceImplementation="io.github.slukashov.handlerjump.GraphAutoOpenService"/>
+    <!-- Holds graph data and notifies the tool window tree when edges change -->
+    <projectService serviceImplementation="io.github.slukashov.handlerjump.HandlerJumpGraphPanel"/>
+    <!-- Forces GraphAutoOpenService instantiation on project open (it is lazy by default) -->
+    <postStartupActivity implementation="io.github.slukashov.handlerjump.GraphAutoOpenStartupActivity"/>
+    <toolWindow id="HandlerJump"
+                anchor="bottom"
+                icon="/icons/pluginIcon.svg"
+                factoryClass="io.github.slukashov.handlerjump.HandlerJumpToolWindowFactory"/>
   </extensions>
+
+  <actions>
+  </actions>
 
 </idea-plugin>
