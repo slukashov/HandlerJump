@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Cloud-messaging handler navigation** — when Azure Service Bus (`Azure.Messaging.ServiceBus`), AWS SQS (`AWSSDK.SQS`), or MassTransit SQS (`MassTransit.AmazonSQS`) is referenced, `Alt+Enter` on a dispatch call whose first argument is a string topic/queue literal now opens a **Cloud Handlers** sub-menu. It lists all handler classes annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attributes that match the dispatched string key. Parameter-level trigger attributes (Azure Functions style) are also matched.
+
 ## [1.2.0]
 
 ### Added

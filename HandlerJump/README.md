@@ -11,11 +11,12 @@ Jump between dispatch calls and their handlers in one keystroke — across Media
 ## Features
 
 ### Dispatch call navigation
-Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, saga, FluentValidation validator, or **pipeline behavior**. The popup is organized into groups:
+Press **Alt+Enter** on any `Send()` / `Publish()` / `InvokeAsync()` call to navigate directly to the matching handler, consumer, **cloud handler**, saga, FluentValidation validator, or **pipeline behavior**. The popup is organized into groups:
 
 | Group | Contents |
 |---|---|
 | *(top level)* | Handlers and Consumers |
+| **Cloud Handlers** | Classes annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, etc. matching the dispatched string literal (Azure Service Bus, AWS SQS, MassTransit SQS) |
 | **Sagas** | MassTransit plain sagas (`ISaga` + `IAmStartedByMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>`) matched by `Event<T>` field declarations |
 | **Pipeline Behaviors** | `IPipelineBehavior<TRequest,TResponse>` implementations (MediatR); Wolverine `IWolverineExtension` implementors and `[MiddlewarePolicy]` classes |
 | *(top level)* | Validators |
@@ -69,11 +70,14 @@ Hover to see *"No dispatch call found for 'MessageTypeName'"*.
 | **Paramore.Brighter** | `Send`, `SendAsync`, `Publish`, `PublishAsync` | `IHandleRequests<T>`, `IHandleRequestsAsync<T>` |
 | **Cortex.Mediator** | `Execute`, `ExecuteAsync` | `ICommandHandler<T>` |
 | **ConduitR** | `Send` | `IRequestHandler<T>` |
+| **Azure Service Bus** | Any `Send`/`Publish`/`Enqueue` call with a string topic literal | `[Topic("…")]`, `[ServiceBusTrigger("…")]` ⊛ |
+| **AWS SQS** | Any `Send`/`Publish`/`Enqueue` call with a string queue literal | `[Queue("…")]`, `[SqsTrigger("…")]`, `[SqsMessage("…")]` ⊛ |
 | **FluentValidation** | — | `IValidator<T>` (cross-cutting) |
 | **Custom dispatchers** | Heuristic fallback | — |
 
 ✦ Shown in the **Pipeline Behaviors** sub-menu.
 ✧ Shown in the **Sagas** sub-menu.
+⊛ Shown in the **Cloud Handlers** sub-menu.
 
 ---
 
