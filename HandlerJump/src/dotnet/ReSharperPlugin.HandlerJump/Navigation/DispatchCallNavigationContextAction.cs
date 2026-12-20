@@ -25,6 +25,9 @@ namespace ReSharperPlugin.HandlerJump.Navigation;
     Description = "Navigate to CQRS handlers, consumers, and validators for the message being dispatched.")]
 public sealed class DispatchCallNavigationContextAction : ContextActionBase
 {
+    private static readonly SubmenuAnchor _cloudHandlersSubmenuAnchor =
+        new(BulbMenuAnchors.PermanentItem, new RichText("Cloud Handlers"));
+
     private static readonly SubmenuAnchor _sagasSubmenuAnchor =
         new(BulbMenuAnchors.PermanentItem, new RichText("Sagas"));
 
@@ -63,6 +66,15 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
     {
         if (_targets == null)
             yield break;
+
+        foreach (var target in _targets.Where(t => t.Kind == TargetKind.CloudMessageHandler))
+        {
+            yield return new IntentionAction(
+                new NavAction(target),
+                new RichText($"Go to {target.Target.ShortName} ({target.Target.Module.DisplayName})"),
+                CodeInsightsThemedIcons.InsightNavigate.Id,
+                new InvisibleAnchor(_cloudHandlersSubmenuAnchor));
+        }
 
         foreach (var target in _targets.Where(t => t.Kind is TargetKind.Handler or TargetKind.Consumer))
         {

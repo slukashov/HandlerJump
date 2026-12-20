@@ -22,17 +22,20 @@ public sealed class MessageNavigationService
     private readonly WolverineConventionProvider _wolverineProvider;
     private readonly FluentValidationProvider _fluentProvider;
     private readonly CustomCqrsFallbackProvider _fallbackProvider;
+    private readonly AttributeHandlerProvider _attributeProvider;
 
     public MessageNavigationService(
         InterfaceHandlerProvider interfaceProvider,
         WolverineConventionProvider wolverineProvider,
         FluentValidationProvider fluentProvider,
-        CustomCqrsFallbackProvider fallbackProvider)
+        CustomCqrsFallbackProvider fallbackProvider,
+        AttributeHandlerProvider attributeProvider)
     {
         _interfaceProvider = interfaceProvider;
         _wolverineProvider = wolverineProvider;
         _fluentProvider = fluentProvider;
         _fallbackProvider = fallbackProvider;
+        _attributeProvider = attributeProvider;
     }
 
     // Returns true when the invocation matches any known dispatch signature.
@@ -45,8 +48,13 @@ public sealed class MessageNavigationService
             _wolverineProvider,
             _fallbackProvider
         };
-        return allProviders.Where(provider => provider.IsActiveForProject(module))
-            .Any(provider => provider.TryExtractMessageType(invocation, out _));
+        if (allProviders.Where(provider => provider.IsActiveForProject(module))
+            .Any(provider => provider.TryExtractMessageType(invocation, out _)))
+            return true;
+
+        // Also check attribute-based cloud dispatch (string-keyed, not type-keyed).
+        return _attributeProvider.IsActiveForProject(module) &&
+               _attributeProvider.TryExtractDispatchKey(invocation, out _);
     }
 
     // Returns all navigation targets for a dispatch call invocation.
@@ -79,6 +87,17 @@ public sealed class MessageNavigationService
             _fallbackProvider.TryExtractMessageType(invocation, out messageType))
         {
             // messageType was set by fallback
+        }
+
+        // Attribute-based cloud dispatch path: string-keyed, runs independently of type-based path.
+        if (_attributeProvider.IsActiveForProject(module) &&
+            _attributeProvider.TryExtractDispatchKey(invocation, out var dispatchKey) &&
+            dispatchKey != null)
+        {
+            var cloudResults = new List<NavigationTarget>(
+                _attributeProvider.FindTargets(dispatchKey, scope));
+            if (cloudResults.Count > 0)
+                return Deduplicate(cloudResults);
         }
 
         if (messageType == null)
