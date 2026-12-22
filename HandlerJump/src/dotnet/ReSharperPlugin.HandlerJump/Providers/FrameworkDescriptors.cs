@@ -11,16 +11,18 @@ internal static class FrameworkDescriptors
     private static readonly ILog Log = JetBrains.Diagnostics.Log.GetLog(typeof(FrameworkDescriptors));
     internal sealed class DispatchDescriptor
     {
-        public DispatchDescriptor(string interfaceName, string methodName, string assemblyMarker)
+        public DispatchDescriptor(string interfaceName, string methodName, string assemblyMarker, bool isNotification = false)
         {
             InterfaceName = interfaceName;
             MethodName = methodName;
             AssemblyMarker = assemblyMarker;
+            IsNotification = isNotification;
         }
 
         public string InterfaceName { get; }
         public string MethodName { get; }
         public string AssemblyMarker { get; }
+        public bool IsNotification { get; }
     }
 
     internal sealed class HandlerDescriptor
@@ -76,7 +78,8 @@ internal static class FrameworkDescriptors
                 var dispatch = new DispatchDescriptor(
                     interfaceName: (string)mapping.Attribute("dispatch")!,
                     methodName: (string)mapping.Attribute("method")!,
-                    assemblyMarker: assembly);
+                    assemblyMarker: assembly,
+                    isNotification: (bool?)mapping.Attribute("notification") == true);
 
                 var handlers = new List<HandlerDescriptor>();
                 foreach (var handler in mapping.Elements("Handler"))

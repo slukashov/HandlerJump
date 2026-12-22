@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.3.0]
+
+### Added
+- **Multiple-handlers gutter warning** — when a non-notification dispatch call (e.g. `ISender.Send`) resolves to more than one `IRequestHandler`, a yellow gutter icon appears on the dispatch line with the tooltip *"X handlers found for 'MessageTypeName' — expected exactly one"*. Fan-out publish calls (`IPublisher.Publish`, `IBus.Publish`, etc.) are intentionally excluded because having multiple notification handlers is correct behaviour.
+
+### Changed
+- **Notification classification in `frameworks.xml`** — all fan-out publish mappings across MediatR, Mediator, MassTransit, Cortex.Mediator, ConduitR, NServiceBus, Rebus, and Paramore.Brighter are now tagged `notification="true"`, which is used to suppress the multiple-handlers warning for those dispatchers.
+- **Real-time gutter warning updates** — adding or removing a handler class in a different file now reflects immediately in the gutter without needing to edit the dispatch call file or reopen the project. The `MessageNavigationService` now subscribes to the platform `ChangeManager` to invalidate its navigation cache and request a daemon re-run on every PSI change.
+
+### Fixed
+- Deprecated `ToolWindowFactory.isApplicable(Project)` and `isDoNotActivateOnStart()` Kotlin API usages removed. `doNotActivateOnStart="false"` is now declared in `plugin.xml`, and the override is kept with `@Suppress("OVERRIDE_DEPRECATION")` to satisfy the interface contract without compiler warnings.
+
 ## [1.2.0]
 
 ### Added

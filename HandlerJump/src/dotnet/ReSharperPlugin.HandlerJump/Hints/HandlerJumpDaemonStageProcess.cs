@@ -9,6 +9,7 @@ using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Tree;
 using ReSharperPlugin.HandlerJump.Analysis;
 using ReSharperPlugin.HandlerJump.DeadHandler;
+using ReSharperPlugin.HandlerJump.MultipleHandlers;
 using ReSharperPlugin.HandlerJump.NoHandler;
 using ReSharperPlugin.HandlerJump.Providers;
 using ReSharperPlugin.HandlerJump.Settings;
@@ -141,6 +142,15 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
             if (_hintsEnabled)
                 consumer.AddHighlighting(new HandlerJumpInlayHintHighlighting(invocation, "// no handler", isNoHandler: true));
             return;
+        }
+
+        var handlerOnlyCount = targets.Count(t => t.Kind == TargetKind.Handler);
+        if (handlerOnlyCount > 1 &&
+            !_navService.IsNotificationDispatch(invocation, module) &&
+            _navService.TryExtractMessageType(invocation, module, out var multiMsgType) &&
+            multiMsgType != null)
+        {
+            consumer.AddHighlighting(new MultipleHandlersGutterHighlighting(invocation, multiMsgType.ShortName, handlerOnlyCount));
         }
 
         if (!_hintsEnabled || _verbosity == HintVerbosity.Off)
