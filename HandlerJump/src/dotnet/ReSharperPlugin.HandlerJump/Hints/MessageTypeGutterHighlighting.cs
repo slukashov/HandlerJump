@@ -10,7 +10,7 @@ using JetBrains.TextControl.DocumentMarkup;
 namespace ReSharperPlugin.HandlerJump.Hints;
 
 [RegisterHighlighter(
-    MessageTypeGutterHighlighting.AttributeId,
+    AttributeId,
     GroupId = "HandlerJump",
     Layer = HighlighterLayer.SYNTAX,
     GutterMarkType = typeof(MessageTypeGutterMarkType),
@@ -18,7 +18,7 @@ namespace ReSharperPlugin.HandlerJump.Hints;
 [StaticSeverityHighlighting(
     Severity.INFO,
     typeof(HighlightingGroupIds.GutterMarks),
-    AttributeId = MessageTypeGutterHighlighting.AttributeId,
+    AttributeId = AttributeId,
     OverlapResolve = OverlapResolveKind.NONE,
     ShowToolTipInStatusBar = false)]
 public sealed class MessageTypeGutterHighlighting : IHighlighting

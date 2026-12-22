@@ -25,12 +25,12 @@ public sealed class HandlerJumpSettingsCache
 
     public void AdviseChanged(Lifetime lifetime, Action handler) => _adviseChanged(lifetime, handler);
 
-    public bool EnableInterfaceProvider    => _store.GetValue((HandlerJumpSettings s) => s.EnableInterfaceProvider);
-    public bool EnableWolverineConvention  => _store.GetValue((HandlerJumpSettings s) => s.EnableWolverineConventionProvider);
-    public bool EnableFluentValidation     => _store.GetValue((HandlerJumpSettings s) => s.EnableFluentValidationProvider);
-    public bool EnableHeuristicFallback    => _store.GetValue((HandlerJumpSettings s) => s.EnableHeuristicFallbackProvider);
-    public bool ShowTestClasses            => _store.GetValue((HandlerJumpSettings s) => s.ShowTestClassesInNavigation);
-    public HintVerbosity HintVerbosity     => _store.GetValue((HandlerJumpSettings s) => s.HintVerbosity);
+    public bool EnableInterfaceProvider => _store.GetValue((HandlerJumpSettings s) => s.EnableInterfaceProvider);
+    public bool EnableWolverineConvention => _store.GetValue((HandlerJumpSettings s) => s.EnableWolverineConventionProvider);
+    public bool EnableFluentValidation => _store.GetValue((HandlerJumpSettings s) => s.EnableFluentValidationProvider);
+    public bool EnableHeuristicFallback => _store.GetValue((HandlerJumpSettings s) => s.EnableHeuristicFallbackProvider);
+    public bool ShowTestClasses => _store.GetValue((HandlerJumpSettings s) => s.ShowTestClassesInNavigation);
+    public HintVerbosity HintVerbosity => _store.GetValue((HandlerJumpSettings s) => s.HintVerbosity);
 
     public IReadOnlyList<string> GetCustomDispatchMethods()
     {
