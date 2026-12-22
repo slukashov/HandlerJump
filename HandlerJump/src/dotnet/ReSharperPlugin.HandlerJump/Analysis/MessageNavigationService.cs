@@ -285,6 +285,22 @@ public sealed class MessageNavigationService
         return false;
     }
 
+    public bool IsFluentValidationActive(IPsiModule module) =>
+        _fluentProvider.IsActiveForProject(module);
+
+    // Returns true + sets messageType when classDecl is a FluentValidation validator (AbstractValidator<T> / IValidator<T>).
+    // Distinct from TryGetMessageTypeFromHandler so callers can tell validators apart from handlers.
+    public bool TryGetMessageTypeFromValidator(
+        IClassDeclaration classDecl,
+        IPsiModule module,
+        out ITypeElement? messageType)
+    {
+        messageType = null;
+        if (!_fluentProvider.IsActiveForProject(module))
+            return false;
+        return _fluentProvider.TryExtractMessageFromHandler(classDecl, out messageType);
+    }
+
     // Returns true when the invocation targets a notification/fan-out dispatch (Publish-style).
     // Returns false for request/command dispatches (Send-style) that must have exactly one handler.
     public bool IsNotificationDispatch(IInvocationExpression invocation, IPsiModule module)
