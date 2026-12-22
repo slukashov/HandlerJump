@@ -33,29 +33,26 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.x
 
-      - name: Cache Gradle
+      - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('HandlerJump/**/*.gradle*', 'HandlerJump/**/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('HandlerJump/**/*.csproj', 'HandlerJump/**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Run unit tests (.NET)
-        run: >
-          dotnet test
-          src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.UnitTests.csproj
-          --logger "GitHubActions"
-          --configuration Release
+        run: dotnet test src/dotnet/ReSharperPlugin.HandlerJump.Tests/ReSharperPlugin.HandlerJump.UnitTests.csproj --logger "GitHubActions" --configuration Release
 
       - name: Build plugin
         run: ./gradlew buildPlugin -PBuildConfiguration=Release

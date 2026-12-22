@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [1.3.0]
+## [1.3.0](https://github.com/slukashov/HandlerJump/releases/tag/v1.3.0)
 
 ### Added
 - **Test-coverage indicator in inlay hints** — in Full verbosity, the inlay hint appended `· no tests` when `TestClassFinder` finds no `*Tests` / `*Spec` class named after the dispatched message type or any of its resolved handlers (e.g. `// 1 handler · no tests`). When at least one matching test class exists the hint is unchanged, so the annotation is purely additive and only appears when coverage is missing.
@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Fixed
 - Deprecated `ToolWindowFactory.isApplicable(Project)` and `isDoNotActivateOnStart()` Kotlin API usages removed. `doNotActivateOnStart="false"` is now declared in `plugin.xml`, and the override is kept with `@Suppress("OVERRIDE_DEPRECATION")` to satisfy the interface contract without compiler warnings.
 
-## [1.2.0]
+## [1.2.0](https://github.com/slukashov/HandlerJump/releases/tag/v1.2.0)
 
 ### Added
 - **Settings page** — a dedicated **Settings → Tools → HandlerJump** page lets you configure every aspect of the plugin without editing config files. Changes apply immediately — no IDE restart required.
@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - **Rebus support** — `IBus.Send`, `IBus.Publish`, and `IBus.SendLocal` navigate to `Rebus.Handlers.IHandleMessages<T>` handlers.
 - **Paramore.Brighter support** — `IAmACommandProcessor.Send`, `SendAsync`, `Publish`, and `PublishAsync` navigate to both `IHandleRequests<T>` and `IHandleRequestsAsync<T>` handlers.
 
-## [1.1.0]
+## [1.1.0](https://github.com/slukashov/HandlerJump/releases/tag/v1.1.0)
 
 ### Added
 - **Handler count inlay hints** — a dimmed inline hint appears next to every dispatch call showing the number of handlers and validators (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
@@ -60,5 +60,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Gutter icon on message type now appears on `record` declarations (previously only triggered on `class`).
 - Plugin icon now uses SVG format (`pluginIcon.svg`) for correct rendering on all screen densities; old PNG icons removed.
 
-## [1.0.0]
+## [1.0.0]()
 - Initial version
