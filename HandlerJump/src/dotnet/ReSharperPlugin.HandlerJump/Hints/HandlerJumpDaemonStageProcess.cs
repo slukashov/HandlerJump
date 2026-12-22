@@ -12,6 +12,7 @@ using ReSharperPlugin.HandlerJump.DeadHandler;
 using ReSharperPlugin.HandlerJump.DeadMessage;
 using ReSharperPlugin.HandlerJump.MultipleHandlers;
 using ReSharperPlugin.HandlerJump.NoHandler;
+using ReSharperPlugin.HandlerJump.NoValidator;
 using ReSharperPlugin.HandlerJump.Providers;
 using ReSharperPlugin.HandlerJump.Settings;
 
@@ -55,6 +56,7 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         TryAddGutterMark(classDecl, consumer);
         TryAddDeadHandlerWarning(classDecl, consumer);
         TryAddDeadMessageWarning(classDecl, consumer);
+        TryAddValidatorGutterMark(classDecl, consumer);
     }
 
     public override void VisitRecordDeclaration(
@@ -152,6 +154,19 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
         consumer.AddHighlighting(new DeadMessageHighlighting(typeDecl, typeElement.ShortName));
     }
 
+    private void TryAddValidatorGutterMark(IClassDeclaration classDecl, IHighlightingConsumer consumer)
+    {
+        if (classDecl.NameIdentifier == null)
+            return;
+
+        var module = classDecl.GetPsiModule();
+        if (!_navService.TryGetMessageTypeFromValidator(classDecl, module, out _))
+            return;
+
+        var solution = classDecl.GetSolution();
+        consumer.AddHighlighting(new ValidatorGutterHighlighting(classDecl, solution));
+    }
+
     private void TryAddGutterMark(IClassLikeDeclaration typeDecl, IHighlightingConsumer consumer)
     {
         if (typeDecl.NameIdentifier == null)
@@ -195,6 +210,14 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
             multiMsgType != null)
         {
             consumer.AddHighlighting(new MultipleHandlersGutterHighlighting(invocation, multiMsgType.ShortName, handlerOnlyCount));
+        }
+
+        if (_navService.IsFluentValidationActive(module) &&
+            !targets.Any(t => t.Kind == TargetKind.Validator) &&
+            _navService.TryExtractMessageType(invocation, module, out var noValMsgType) &&
+            noValMsgType != null)
+        {
+            consumer.AddHighlighting(new NoValidatorGutterHighlighting(invocation, noValMsgType.ShortName));
         }
 
         if (!_hintsEnabled || _verbosity == HintVerbosity.Off)
