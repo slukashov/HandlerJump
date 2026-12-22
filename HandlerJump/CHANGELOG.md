@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 - **Multiple-handlers gutter warning** — when a non-notification dispatch call (e.g. `ISender.Send`) resolves to more than one `IRequestHandler`, a yellow gutter icon appears on the dispatch line with the tooltip *"X handlers found for 'MessageTypeName' — expected exactly one"*. Fan-out publish calls (`IPublisher.Publish`, `IBus.Publish`, etc.) are intentionally excluded because having multiple notification handlers is correct behaviour.
+- **Dead Message warning** — the symmetric counterpart to the existing Dead Handler warning. When a message class or record has at least one handler but zero production dispatch call sites, a yellow gutter icon appears on the type declaration with the tooltip *"'MessageTypeName' is never dispatched in production code"*. `Alt+Enter` on the warning offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadMessage` comment above the declaration.
 
 ### Changed
 - **Notification classification in `frameworks.xml`** — all fan-out publish mappings across MediatR, Mediator, MassTransit, Cortex.Mediator, ConduitR, NServiceBus, Rebus, and Paramore.Brighter are now tagged `notification="true"`, which is used to suppress the multiple-handlers warning for those dispatchers.

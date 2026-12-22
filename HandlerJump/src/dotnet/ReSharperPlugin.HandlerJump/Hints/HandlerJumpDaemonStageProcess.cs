@@ -9,6 +9,7 @@ using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Tree;
 using ReSharperPlugin.HandlerJump.Analysis;
 using ReSharperPlugin.HandlerJump.DeadHandler;
+using ReSharperPlugin.HandlerJump.DeadMessage;
 using ReSharperPlugin.HandlerJump.MultipleHandlers;
 using ReSharperPlugin.HandlerJump.NoHandler;
 using ReSharperPlugin.HandlerJump.Providers;
@@ -53,12 +54,16 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
     {
         TryAddGutterMark(classDecl, consumer);
         TryAddDeadHandlerWarning(classDecl, consumer);
+        TryAddDeadMessageWarning(classDecl, consumer);
     }
 
     public override void VisitRecordDeclaration(
         IRecordDeclaration recordDecl,
         IHighlightingConsumer consumer)
-        => TryAddGutterMark(recordDecl, consumer);
+    {
+        TryAddGutterMark(recordDecl, consumer);
+        TryAddDeadMessageWarning(recordDecl, consumer);
+    }
 
     private void TryAddDeadHandlerWarning(IClassDeclaration classDecl, IHighlightingConsumer consumer)
     {
@@ -89,12 +94,18 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
     }
 
     private static bool HasSuppressComment(IClassDeclaration classDecl)
+        => HasSuppressCommentMarker(classDecl, "HandlerJump disable DeadHandler");
+
+    private static bool HasDeadMessageSuppressComment(IClassLikeDeclaration typeDecl)
+        => HasSuppressCommentMarker(typeDecl, "HandlerJump disable DeadMessage");
+
+    private static bool HasSuppressCommentMarker(ITreeNode typeDecl, string marker)
     {
-        var node = classDecl.PrevSibling;
+        var node = typeDecl.PrevSibling;
         while (node != null)
         {
             if (node is ICommentNode comment &&
-                comment.GetText().Contains("HandlerJump disable DeadHandler", StringComparison.Ordinal))
+                comment.GetText().Contains(marker, StringComparison.Ordinal))
                 return true;
 
             if (node is IWhitespaceNode || (node is ITokenNode && node.GetText() is "\r\n" or "\n" or "\r"))
@@ -106,6 +117,39 @@ public sealed class HandlerJumpDaemonStageProcess : CSharpDaemonStageProcessBase
             break;
         }
         return false;
+    }
+
+    private void TryAddDeadMessageWarning(IClassLikeDeclaration typeDecl, IHighlightingConsumer consumer)
+    {
+        if (typeDecl.NameIdentifier == null)
+            return;
+
+        if (typeDecl.DeclaredElement is not ITypeElement typeElement)
+            return;
+
+        var module = typeDecl.GetPsiModule();
+
+        // Skip test projects.
+        if (module.Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) >= 0)
+            return;
+
+        // Only message types that have at least one handler are relevant.
+        var targets = _navService.FindTargetsForMessageType(typeElement, module);
+        var hasHandler = targets.Any(t => t.Kind is TargetKind.Handler or TargetKind.Consumer);
+        if (!hasHandler)
+            return;
+
+        if (HasDeadMessageSuppressComment(typeDecl))
+            return;
+
+        var solution = typeDecl.GetSolution();
+        var dispatchSites = _navService.FindDispatchSites(typeElement, solution);
+        var hasProductionDispatch = dispatchSites.Any(site =>
+            site.GetPsiModule().Name?.IndexOf("Test", StringComparison.OrdinalIgnoreCase) < 0);
+        if (hasProductionDispatch)
+            return;
+
+        consumer.AddHighlighting(new DeadMessageHighlighting(typeDecl, typeElement.ShortName));
     }
 
     private void TryAddGutterMark(IClassLikeDeclaration typeDecl, IHighlightingConsumer consumer)
