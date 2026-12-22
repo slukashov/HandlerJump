@@ -6,7 +6,6 @@ using JetBrains.Application.UI.Controls.BulbMenu.Items;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Feature.Services.Navigation.NavigationExtensions;
 using JetBrains.ReSharper.Feature.Services.Resources;
-using JetBrains.ReSharper.Psi;
 using JetBrains.TextControl.DocumentMarkup;
 using JetBrains.UI.RichText;
 using ReSharperPlugin.HandlerJump.Analysis;
@@ -28,10 +27,9 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
         if (typeDecl?.IsValid() != true)
             return [];
 
-        var solution = hint.Solution;
-        var navService = solution.GetComponent<MessageNavigationService>();
+        var navService = hint.Solution.GetComponent<MessageNavigationService>();
         var module = typeDecl.GetPsiModule();
-        if (typeDecl.DeclaredElement is not ITypeElement typeElement)
+        if (typeDecl.DeclaredElement is not { } typeElement)
             return [];
 
         var targets = navService.FindTargetsForMessageType(typeElement, module);
@@ -39,9 +37,9 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
             return [];
 
         var items = new List<BulbMenuItem>();
-        var locks = solution.GetComponent<IShellLocks>();
+        var locks = hint.Solution.GetComponent<IShellLocks>();
 
-        foreach (var target in targets.Where(t => t.Kind is TargetKind.Handler or TargetKind.Consumer))
+        foreach (var target in targets.Where(target => target.Kind is TargetKind.Handler or TargetKind.Consumer))
         {
             var captured = target.Target;
             items.Add(new BulbMenuItem(
@@ -61,7 +59,7 @@ public sealed class MessageTypeGutterMarkType : IconGutterMarkType
                 BulbMenuAnchors.PermanentItem));
         }
 
-        foreach (var target in targets.Where(t => t.Kind == TargetKind.Validator))
+        foreach (var target in targets.Where(target => target.Kind == TargetKind.Validator))
         {
             var captured = target.Target;
             items.Add(new BulbMenuItem(

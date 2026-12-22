@@ -92,7 +92,7 @@ public sealed class MessageNavigationService
 
         // Also check attribute-based cloud dispatch (string-keyed, not type-keyed).
         return _attributeProvider.IsActiveForProject(module) &&
-               _attributeProvider.TryExtractDispatchKey(invocation, out _);
+               AttributeHandlerProvider.TryExtractDispatchKey(invocation, out _);
     }
 
     // Returns all navigation targets for a dispatch call invocation.
@@ -153,7 +153,7 @@ public sealed class MessageNavigationService
 
         // Attribute-based cloud dispatch path: string-keyed, runs independently of type-based path.
         if (_attributeProvider.IsActiveForProject(module) &&
-            _attributeProvider.TryExtractDispatchKey(invocation, out var dispatchKey) &&
+            AttributeHandlerProvider.TryExtractDispatchKey(invocation, out var dispatchKey) &&
             dispatchKey != null)
         {
             var cloudResults = new List<NavigationTarget>(
@@ -331,11 +331,8 @@ public sealed class MessageNavigationService
             _fallbackProvider.TryExtractMessageType(invocation, out messageType))
             return true;
 
-        if (_userDefinedProvider.IsActiveForProject(module) &&
-            _userDefinedProvider.TryExtractMessageType(invocation, out messageType))
-            return true;
-
-        return false;
+        return _userDefinedProvider.IsActiveForProject(module) &&
+               _userDefinedProvider.TryExtractMessageType(invocation, out messageType);
     }
 
     // Returns the response type for a dispatch call, if the message carries a typed response

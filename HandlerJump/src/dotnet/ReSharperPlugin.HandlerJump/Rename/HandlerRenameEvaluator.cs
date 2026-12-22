@@ -4,7 +4,6 @@ using JetBrains.Application.Parts;
 using JetBrains.Application.Progress;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Psi;
-using JetBrains.ReSharper.Psi.Modules;
 using JetBrains.ReSharper.Psi.Resolve;
 using JetBrains.ReSharper.Refactorings.Rename;
 using ReSharperPlugin.HandlerJump.Analysis;
@@ -31,16 +30,14 @@ public sealed class HandlerRenameEvaluator : IDerivedRenamesEvaluator
         DerivedElement derivedElement,
         IProgressIndicator pi)
     {
-        if (derivedElement.DeclaredElement is not ITypeElement typeElement)
-            return [];
-
-        if (typeElement.Module is not IPsiModule module)
+        if (derivedElement.DeclaredElement is not ITypeElement { Module: { } module } typeElement)
             return [];
 
         var targets = _navService.FindTargetsForMessageType(typeElement, module);
         return targets
-            .Where(t => t.Kind is TargetKind.Handler or TargetKind.Consumer or TargetKind.Validator or TargetKind.Test)
-            .Select(t => t.Target)
+            .Where(target => target.Kind is TargetKind.Handler or TargetKind.Consumer or TargetKind.Validator or TargetKind.Test)
+            .Select(target => target.Target)
+            // ReSharper disable once RedundantEnumerableCastCall
             .OfType<IDeclaredElement>();
     }
 

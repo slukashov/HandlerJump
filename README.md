@@ -24,7 +24,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Cloud Handler Navigation (Azure Service Bus / AWS SQS)** — When a dispatch call passes a string topic or queue name as its first argument and the project references `Azure.Messaging.ServiceBus`, `AWSSDK.SQS`, or `MassTransit.AmazonSQS`, the popup shows a **Cloud Handlers** sub-menu listing every class annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attribute whose value matches the dispatched string. Parameter-level trigger attributes (Azure Functions style) are also matched.
 - **Saga Navigation (MassTransit)** — The popup includes a **Sagas** sub-menu listing both plain sagas (classes implementing `ISaga` + `IAmStartedByMessages<T>` or `IHandleMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>` subclasses) where the state machine declares an `Event<TMessage>` field matching the dispatched message type.
 - **Pipeline Behaviors Navigation** — The popup includes a **Pipeline Behaviors** sub-menu listing every `IPipelineBehavior<TRequest, TResponse>` implementation (MediatR) and Wolverine middleware (`IWolverineExtension`, `[MiddlewarePolicy]`). Open-generic cross-cutting behaviors are matched using module-scope filtering: only behaviors from projects reachable from the message type's project are shown, eliminating false positives from unrelated domain modules.
-- **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
+- **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). When no test class is found for the message type or its handlers, `· no tests` is appended (e.g. `// 1 handler · no tests`). Click the hint to navigate directly.
 - **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
 - **"No handler" Inline Warning** — When a dispatch call has no registered handler, the hint turns into a warning-coloured `// no handler` annotation so the gap is immediately visible.
 - **No-Handler Gutter Warning** — A yellow warning gutter icon appears next to any dispatch call whose message type has no handler, with the tooltip *"No handler found for 'MessageTypeName'"*.
@@ -134,8 +134,11 @@ Open **Settings / Preferences → Tools → HandlerJump** to configure the plugi
 | Verbosity | Example |
 | :--- | :--- |
 | **Full** *(default)* | `// 2 handlers · 1 validator → OrderResult` |
+| **Full (no tests)** | `// 1 handler · no tests` |
 | **Count only** | `// 3` |
 | **Off** | *(no hint shown)* |
+
+In Full verbosity, `· no tests` is appended when `TestClassFinder` finds no `*Tests` / `*Spec` class named after the message type or any of its handlers.
 
 ### Custom Dispatch Methods
 

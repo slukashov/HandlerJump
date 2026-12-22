@@ -13,7 +13,10 @@ public sealed class FindDispatchSitesAction : IBulbAction
 {
     private readonly ITypeElement _messageType;
 
-    public FindDispatchSitesAction(ITypeElement messageType) => _messageType = messageType;
+    public FindDispatchSitesAction(ITypeElement messageType)
+    {
+        _messageType = messageType;
+    }
 
     public string Text => $"Find dispatch sites for {_messageType.ShortName}";
 

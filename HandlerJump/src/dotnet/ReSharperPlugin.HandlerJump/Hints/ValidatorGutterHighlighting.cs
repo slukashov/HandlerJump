@@ -10,7 +10,7 @@ using JetBrains.TextControl.DocumentMarkup;
 namespace ReSharperPlugin.HandlerJump.Hints;
 
 [RegisterHighlighter(
-    AttributeId,
+    ATTRIBUTE_ID,
     GroupId = "HandlerJump",
     Layer = HighlighterLayer.SYNTAX,
     GutterMarkType = typeof(ValidatorGutterMarkType),
@@ -18,12 +18,12 @@ namespace ReSharperPlugin.HandlerJump.Hints;
 [StaticSeverityHighlighting(
     Severity.INFO,
     typeof(HighlightingGroupIds.GutterMarks),
-    AttributeId = AttributeId,
+    AttributeId = ATTRIBUTE_ID,
     OverlapResolve = OverlapResolveKind.NONE,
     ShowToolTipInStatusBar = false)]
 public sealed class ValidatorGutterHighlighting : IHighlighting
 {
-    public const string AttributeId = "HandlerJump.ValidatorGutter";
+    private const string ATTRIBUTE_ID = "HandlerJump.ValidatorGutter";
 
     public ITreeNodePointer<IClassDeclaration> ClassPointer { get; }
     public ISolution Solution { get; }
@@ -42,8 +42,6 @@ public sealed class ValidatorGutterHighlighting : IHighlighting
     public DocumentRange CalculateRange()
     {
         var classDecl = ClassPointer.GetTreeNode();
-        return classDecl?.NameIdentifier != null
-            ? classDecl.GetDocumentRange()
-            : DocumentRange.InvalidRange;
+        return classDecl?.NameIdentifier != null ? classDecl.GetDocumentRange() : DocumentRange.InvalidRange;
     }
 }

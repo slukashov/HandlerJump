@@ -4,7 +4,6 @@ using System.Linq;
 using JetBrains.Application.Progress;
 using JetBrains.Application.UI.Controls.BulbMenu.Anchors;
 using JetBrains.Metadata.Reader.API;
-using JetBrains.Metadata.Reader.Impl;
 using JetBrains.ProjectModel;
 using JetBrains.ReSharper.Feature.Services.Bulbs;
 using JetBrains.ReSharper.Feature.Services.ContextActions;
@@ -42,7 +41,9 @@ public sealed class ShowFlowContextAction : ContextActionBase
     private IPsiModule? _module;
 
     public ShowFlowContextAction(ICSharpContextActionDataProvider provider)
-        => _provider = provider;
+    {
+        _provider = provider;
+    }
 
     // Shown as the action group header; the actual clickable text comes from
     // PreviewFlowAction.Text via the IntentionAction returned by CreateBulbItems().
@@ -56,7 +57,7 @@ public sealed class ShowFlowContextAction : ContextActionBase
         // with IBulbAction.Execute() the framework never re-calls IsAvailable before
         // Execute(), so the guard is unnecessary and can produce a wrong name when
         // the same instance is reused across Alt+Enter openings.
-        var invocation = _provider.GetSelectedElement<IInvocationExpression>(true, true);
+        var invocation = _provider.GetSelectedElement<IInvocationExpression>();
         if (invocation?.IsValid() != true)
             return false;
 
