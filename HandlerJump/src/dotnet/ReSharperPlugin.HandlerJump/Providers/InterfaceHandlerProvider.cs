@@ -141,6 +141,37 @@ public sealed class InterfaceHandlerProvider : IMessageNavigationProvider
         return false;
     }
 
+    // Returns true when the invocation maps to a known dispatch and sets isNotification accordingly.
+    public bool TryGetDispatchIsNotification(IInvocationExpression invocation, out bool isNotification)
+    {
+        isNotification = false;
+        if (!TryGetDispatchedMethod(invocation, out var method))
+            return false;
+
+        var containingType = method?.ContainingType;
+        if (containingType == null)
+            return false;
+
+        var typesToCheck = new[] { containingType }
+            .Concat(containingType.GetAllSuperTypes()
+                .Select(t => t.GetTypeElement())
+                .Where(t => t != null));
+
+        foreach (var type in typesToCheck)
+        {
+            var clrName = type!.GetClrName().FullName;
+            foreach (var (dispatch, _) in FrameworkDescriptors.Mappings)
+            {
+                if (dispatch.InterfaceName == clrName && dispatch.MethodName == method?.ShortName)
+                {
+                    isNotification = dispatch.IsNotification;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private static bool TryGetDispatchedMethod(IInvocationExpression invocation, out IMethod? method)

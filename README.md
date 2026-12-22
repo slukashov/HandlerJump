@@ -28,6 +28,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
 - **"No handler" Inline Warning** — When a dispatch call has no registered handler, the hint turns into a warning-coloured `// no handler` annotation so the gap is immediately visible.
 - **No-Handler Gutter Warning** — A yellow warning gutter icon appears next to any dispatch call whose message type has no handler, with the tooltip *"No handler found for 'MessageTypeName'"*.
+- **Multiple-Handlers Gutter Warning** — A yellow warning gutter icon appears next to any non-notification dispatch call that resolves to more than one handler, with the tooltip *"X handlers found for 'MessageTypeName' — expected exactly one"*. Fan-out publish calls are excluded because multiple notification handlers are intentional.
 - **"Create handler" Quick-Fix** — `Alt+Enter` on the warning icon scaffolds the missing handler class at the bottom of the current file using the correct interface and method signature for the detected framework.
 - **Gutter Icon on Message Types** — A gutter icon is rendered on every `class` or `record` used as a CQRS message. Click to open a popup with **Handlers**, **Validators**, and **Dispatch Sites**.
 - **Dispatch Sites Sub-Menu** — The `Alt+Enter` popup on both handler classes and message types includes a *Dispatch sites* entry listing every call site that dispatches the message.
@@ -93,7 +94,7 @@ await _sender.Send(cmd)         public class CreateOrderHandler
 | `CustomCqrsFallbackProvider` | Heuristic method-name matching for custom dispatchers |
 | `TestClassFinder` | Finds `*Tests` / `*Spec` classes named after the message or its handler |
 
-The `MessageNavigationService` wires all providers together, deduplicates results, sorts production targets ahead of test projects, and caches results by PSI node identity so repeated lookups (daemon inlay hint + context-action `IsAvailable`) are instant.
+The `MessageNavigationService` wires all providers together, deduplicates results, sorts production targets ahead of test projects, and caches results by PSI node identity so repeated lookups (daemon inlay hint + context-action `IsAvailable`) are instant. The cache is invalidated on every PSI change via `ChangeManager`, ensuring that adding or removing a handler in another file is reflected in gutter icons without reopening the project.
 
 ### Context Actions
 
@@ -222,6 +223,7 @@ HandlerJump/
 │   │   │   ├── DeadHandler/                       # Dead-handler warning, gutter mark, suppress fix
 │   │   │   ├── Export/                            # Dependency graph: exporter, watcher, context action
 │   │   │   ├── Hints/                             # Daemon stage, inlay hints, gutter highlightings
+│   │   │   ├── MultipleHandlers/                  # Multiple-handlers gutter warning
 │   │   │   ├── Navigation/                        # Context actions (Alt+Enter)
 │   │   │   ├── NoHandler/                         # No-handler gutter warning, Create handler quick-fix
 │   │   │   └── Providers/                         # Framework-specific navigation providers

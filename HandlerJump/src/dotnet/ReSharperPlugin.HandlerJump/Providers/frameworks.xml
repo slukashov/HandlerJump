@@ -29,11 +29,11 @@
       <Handler clrName="MediatR.IPipelineBehavior`2"  kind="PipelineBehavior" />
     </Mapping>
 
-    <Mapping dispatch="MediatR.IMediator" method="Publish">
+    <Mapping dispatch="MediatR.IMediator" method="Publish" notification="true">
       <Handler clrName="MediatR.INotificationHandler`1" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="MediatR.IPublisher" method="Publish">
+    <Mapping dispatch="MediatR.IPublisher" method="Publish" notification="true">
       <Handler clrName="MediatR.INotificationHandler`1" kind="Handler" />
     </Mapping>
 
@@ -60,7 +60,7 @@
       <Handler clrName="Mediator.IRequestHandler`2" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="Mediator.IMediator" method="Publish">
+    <Mapping dispatch="Mediator.IMediator" method="Publish" notification="true">
       <Handler clrName="Mediator.INotificationHandler`1" kind="Handler" />
     </Mapping>
 
@@ -71,13 +71,13 @@
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   <Framework assembly="MassTransit">
 
-    <Mapping dispatch="MassTransit.IPublishEndpoint" method="Publish">
+    <Mapping dispatch="MassTransit.IPublishEndpoint" method="Publish" notification="true">
       <Handler clrName="MassTransit.IConsumer`1"         kind="Consumer" />
       <Handler clrName="MassTransit.ISaga"               kind="Saga" />
       <Handler clrName="MassTransit.SagaStateMachine`1"  kind="Saga" />
     </Mapping>
 
-    <Mapping dispatch="MassTransit.ISendEndpoint" method="Send">
+    <Mapping dispatch="MassTransit.ISendEndpoint" method="Send" notification="true">
       <Handler clrName="MassTransit.IConsumer`1"         kind="Consumer" />
       <Handler clrName="MassTransit.ISaga"               kind="Saga" />
       <Handler clrName="MassTransit.SagaStateMachine`1"  kind="Saga" />
@@ -98,7 +98,7 @@
       <Handler clrName="Cortex.Mediator.IQueryHandler`2" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="Cortex.Mediator.IMediator" method="PublishAsync">
+    <Mapping dispatch="Cortex.Mediator.IMediator" method="PublishAsync" notification="true">
       <Handler clrName="Cortex.Mediator.INotificationHandler`1" kind="Handler" />
     </Mapping>
 
@@ -114,7 +114,7 @@
       <Handler clrName="ConduitR.IRequestHandler`2" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="ConduitR.IMediator" method="Publish">
+    <Mapping dispatch="ConduitR.IMediator" method="Publish" notification="true">
       <Handler clrName="ConduitR.INotificationHandler`1" kind="Handler" />
     </Mapping>
 
@@ -130,7 +130,7 @@
       <Handler clrName="NServiceBus.IHandleTimeouts`1"  kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="NServiceBus.IMessageSession" method="Publish">
+    <Mapping dispatch="NServiceBus.IMessageSession" method="Publish" notification="true">
       <Handler clrName="NServiceBus.IHandleMessages`1"  kind="Handler" />
     </Mapping>
 
@@ -145,7 +145,7 @@
       <Handler clrName="Rebus.Handlers.IHandleMessages`1" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="Rebus.Bus.IBus" method="Publish">
+    <Mapping dispatch="Rebus.Bus.IBus" method="Publish" notification="true">
       <Handler clrName="Rebus.Handlers.IHandleMessages`1" kind="Handler" />
     </Mapping>
 
@@ -170,12 +170,12 @@
       <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="Publish">
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="Publish" notification="true">
       <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
       <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
     </Mapping>
 
-    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="PublishAsync">
+    <Mapping dispatch="Paramore.Brighter.IAmACommandProcessor" method="PublishAsync" notification="true">
       <Handler clrName="Paramore.Brighter.IHandleRequests`1"      kind="Handler" />
       <Handler clrName="Paramore.Brighter.IHandleRequestsAsync`1" kind="Handler" />
     </Mapping>

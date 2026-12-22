@@ -45,8 +45,7 @@ public sealed class HandlerJumpOptionsPage : BeSimpleOptionsPage
 
         AddEmptyLine();
         AddHeader("Custom Dispatch Methods");
-        AddStringOption((HandlerJumpSettings s) => s.CustomDispatchMethods,
-            "Method names (semicolon-separated):");
+        AddStringOption((HandlerJumpSettings s) => s.CustomDispatchMethods, "Method names (semicolon-separated):");
 
         AddEmptyLine();
         AddHeader("Custom Framework Entries");

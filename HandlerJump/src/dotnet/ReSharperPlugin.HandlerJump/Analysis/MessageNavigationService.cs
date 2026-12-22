@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using JetBrains.Application.changes;
 using JetBrains.Application.Parts;
 using JetBrains.Lifetimes;
 using JetBrains.Metadata.Reader.API;
 using JetBrains.Metadata.Reader.Impl;
 using JetBrains.ProjectModel;
+using JetBrains.ReSharper.Feature.Services.Daemon;
 using JetBrains.ReSharper.Psi;
 using JetBrains.ReSharper.Psi.CSharp.Tree;
 using JetBrains.ReSharper.Psi.Files;
@@ -45,6 +47,8 @@ public sealed class MessageNavigationService
 
     public MessageNavigationService(
         Lifetime lifetime,
+        ChangeManager changeManager,
+        IDaemon daemon,
         InterfaceHandlerProvider interfaceProvider,
         WolverineConventionProvider wolverineProvider,
         FluentValidationProvider fluentProvider,
@@ -61,6 +65,14 @@ public sealed class MessageNavigationService
         _userDefinedProvider = userDefinedProvider;
         _settings = settings;
         settings.AdviseChanged(lifetime, () => Interlocked.Increment(ref _cacheGeneration));
+        // When any file in the solution changes (e.g. a handler class added in another file),
+        // bump the cache generation so stale "1 handler" results are recomputed, and ask the
+        // daemon to re-run on visible documents so the gutter warning appears without reopening.
+        changeManager.Changed.Advise(lifetime, _ =>
+        {
+            Interlocked.Increment(ref _cacheGeneration);
+            daemon.Invalidate("HandlerJump: handler file changed");
+        });
     }
 
     // Returns true when the invocation matches any known dispatch signature.
@@ -271,6 +283,15 @@ public sealed class MessageNavigationService
         }
 
         return false;
+    }
+
+    // Returns true when the invocation targets a notification/fan-out dispatch (Publish-style).
+    // Returns false for request/command dispatches (Send-style) that must have exactly one handler.
+    public bool IsNotificationDispatch(IInvocationExpression invocation, IPsiModule module)
+    {
+        if (!_interfaceProvider.IsActiveForProject(module))
+            return false;
+        return _interfaceProvider.TryGetDispatchIsNotification(invocation, out var isNotification) && isNotification;
     }
 
     // Returns true + sets messageType when a dispatch call invocation maps to a known message type.
