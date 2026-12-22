@@ -8,7 +8,7 @@ namespace ReSharperPlugin.HandlerJump.Providers;
 
 internal static class FrameworkDescriptors
 {
-    private static readonly ILog Log = JetBrains.Diagnostics.Log.GetLog(typeof(FrameworkDescriptors));
+    private static readonly ILog _log = Log.GetLog(typeof(FrameworkDescriptors));
     internal sealed class DispatchDescriptor
     {
         public DispatchDescriptor(string interfaceName, string methodName, string assemblyMarker, bool isNotification = false)
@@ -50,7 +50,7 @@ internal static class FrameworkDescriptors
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "HandlerJump: failed to load frameworks.xml — no gutter icons will appear");
+            _log.Error(ex, "HandlerJump: failed to load frameworks.xml — no gutter icons will appear");
             Mappings = Array.Empty<(DispatchDescriptor, HandlerDescriptor[])>();
             HeuristicDispatchMethodNames = Array.Empty<string>();
         }

@@ -18,8 +18,8 @@ namespace ReSharperPlugin.HandlerJump.Export;
 public sealed class DependencyGraphExportWatcher : IDisposable
 {
     // Shared with GraphAutoOpenService.kt (Alt+Enter — only the done/building flags are file-based)
-    public static readonly string AltEnterBuildingPath = Path.Combine(Path.GetTempPath(), "handlerjump-altenter-building.flag");
-    public static readonly string AltEnterDonePath = Path.Combine(Path.GetTempPath(), "handlerjump-altenter-done.flag");
+    private static readonly string _altEnterBuildingPath = Path.Combine(Path.GetTempPath(), "handlerjump-altenter-building.flag");
+    private static readonly string _altEnterDonePath = Path.Combine(Path.GetTempPath(), "handlerjump-altenter-done.flag");
 
     // In-memory queue for Alt+Enter preview requests (C# action → C# watcher, no file I/O).
     // Carries pre-computed edges so the background thread only does file I/O, never BuildGraph.
@@ -27,16 +27,15 @@ public sealed class DependencyGraphExportWatcher : IDisposable
     private readonly ConcurrentQueue<(string MessageName, IReadOnlyList<GraphEdge> Edges)> _previewQueue = new();
 
     private volatile bool _running = true;
-    private readonly Thread _thread;
 
     public DependencyGraphExportWatcher(Lifetime lifetime)
     {
-        _thread = new Thread(WatchLoop)
+        var thread = new Thread(WatchLoop)
         {
             IsBackground = true,
-            Name = "HandlerJump.GraphExportWatcher",
+            Name = "HandlerJump.GraphExportWatcher"
         };
-        _thread.Start();
+        thread.Start();
 
         lifetime.OnTermination(Dispose);
     }
@@ -67,8 +66,13 @@ public sealed class DependencyGraphExportWatcher : IDisposable
     private void ProcessPreview(string messageName, IReadOnlyList<GraphEdge> edges)
     {
         try
-        { File.WriteAllText(AltEnterBuildingPath, messageName); }
-        catch { }
+        {
+            File.WriteAllText(_altEnterBuildingPath, messageName);
+        }
+        catch
+        {
+            // ignored
+        }
 
         string status;
         try
@@ -85,9 +89,13 @@ public sealed class DependencyGraphExportWatcher : IDisposable
         }
 
         try
-        { File.Delete(AltEnterBuildingPath); }
-        catch { }
-        WriteAtomically(AltEnterDonePath, status);
+        { File.Delete(_altEnterBuildingPath); }
+        catch
+        {
+            // ignored
+        }
+
+        WriteAtomically(_altEnterDonePath, status);
     }
 
     // Atomic write: temp → rename so Kotlin never sees a partially-written file.

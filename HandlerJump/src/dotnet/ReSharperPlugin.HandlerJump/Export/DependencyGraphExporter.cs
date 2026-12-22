@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -37,36 +38,35 @@ public static class DependencyGraphExporter
         sb.AppendLine("  classDef validator fill:#FFA07A,stroke:#8B0000,color:#000");
         sb.AppendLine();
 
-        foreach (var msgGroup in edges.GroupBy(e => e.MessageName).OrderBy(g => g.Key))
+        foreach (var msgGroup in edges.GroupBy(edge => edge.MessageName).OrderBy(grouping => grouping.Key, StringComparer.Ordinal))
         {
             var msg = Sanitize(msgGroup.Key);
-            var pipelines = msgGroup.Where(e => e.Kind == "PipelineBehavior").ToList();
-            var validators = msgGroup.Where(e => e.Kind == "Validator").ToList();
+            var pipelines = msgGroup.Where(edge => edge.Kind == "PipelineBehavior").ToList();
+            var validators = msgGroup.Where(edge => edge.Kind == "Validator").ToList();
             // Handlers, consumers, sagas — terminal destinations reached after all pipelines.
-            var terminals = msgGroup.Where(e => e.Kind != "PipelineBehavior"
-                                              && e.Kind != "Validator").ToList();
+            var terminals = msgGroup.Where(edge => edge.Kind != "PipelineBehavior" && edge.Kind != "Validator").ToList();
 
             sb.AppendLine($"  %% {msgGroup.Key}");
 
             // Main execution chain: message → pipelines (in chain) → terminal handlers
             if (pipelines.Count > 0)
             {
-                foreach (var p in pipelines.OrderBy(p => p.TargetName))
-                    sb.AppendLine($"  {msg} --> {Sanitize(p.TargetName)}:::pipeline");
-                foreach (var p in pipelines.OrderBy(p => p.TargetName))
-                    foreach (var t in terminals.OrderBy(t => t.TargetName))
-                        sb.AppendLine($"  {Sanitize(p.TargetName)} --> {Sanitize(t.TargetName)}:::{KindClass(t.Kind)}");
+                foreach (var edge in pipelines.OrderBy(edge => edge.TargetName, StringComparer.Ordinal))
+                    sb.AppendLine($"  {msg} --> {Sanitize(edge.TargetName)}:::pipeline");
+                foreach (var edge in pipelines.OrderBy(edge => edge.TargetName, StringComparer.Ordinal))
+                    foreach (var graphEdge in terminals.OrderBy(graphEdge => graphEdge.TargetName, StringComparer.Ordinal))
+                        sb.AppendLine($"  {Sanitize(edge.TargetName)} --> {Sanitize(graphEdge.TargetName)}:::{KindClass(graphEdge.Kind)}");
             }
             else
             {
-                foreach (var t in terminals.OrderBy(t => t.TargetName))
-                    sb.AppendLine($"  {msg} --> {Sanitize(t.TargetName)}:::{KindClass(t.Kind)}");
+                foreach (var edge in terminals.OrderBy(graphEdge => graphEdge.TargetName, StringComparer.Ordinal))
+                    sb.AppendLine($"  {msg} --> {Sanitize(edge.TargetName)}:::{KindClass(edge.Kind)}");
             }
 
             // Validators are called by a ValidationBehavior, not after the handler.
             // Use a dashed edge to show association without implying sequential order.
-            foreach (var v in validators.OrderBy(v => v.TargetName))
-                sb.AppendLine($"  {msg} -.-> {Sanitize(v.TargetName)}:::validator");
+            foreach (var edge in validators.OrderBy(graphEdge => graphEdge.TargetName, StringComparer.Ordinal))
+                sb.AppendLine($"  {msg} -.-> {Sanitize(edge.TargetName)}:::validator");
 
             sb.AppendLine();
         }
@@ -87,8 +87,8 @@ public static class DependencyGraphExporter
     public static string SerializeEdges(IReadOnlyList<GraphEdge> edges)
     {
         var sb = new StringBuilder();
-        foreach (var e in edges)
-            sb.AppendLine($"{e.MessageName}|{e.TargetName}|{e.Kind}");
+        foreach (var edge in edges)
+            sb.AppendLine($"{edge.MessageName}|{edge.TargetName}|{edge.Kind}");
         return sb.ToString();
     }
 
@@ -105,7 +105,9 @@ public static class DependencyGraphExporter
         }
         else
         {
-            foreach (var edge in edges.OrderBy(e => e.Kind).ThenBy(e => e.MessageName).ThenBy(e => e.TargetName))
+            foreach (var edge in edges.OrderBy(edge => edge.Kind, StringComparer.Ordinal)
+                         .ThenBy(edge => edge.MessageName, StringComparer.Ordinal)
+                         .ThenBy(edge => edge.TargetName, StringComparer.Ordinal))
                 sb.AppendLine($"[{edge.MessageName}] --> [{edge.TargetName}] : {edge.Kind}");
         }
 

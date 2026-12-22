@@ -32,17 +32,17 @@ public sealed class HandlerJumpSettingsCache
     public bool ShowTestClasses => _store.GetValue((HandlerJumpSettings s) => s.ShowTestClassesInNavigation);
     public HintVerbosity HintVerbosity => _store.GetValue((HandlerJumpSettings s) => s.HintVerbosity);
 
-    public IReadOnlyList<string> GetCustomDispatchMethods()
+    public IReadOnlyList<string>? GetCustomDispatchMethods()
     {
-        var raw = _store.GetValue((HandlerJumpSettings s) => s.CustomDispatchMethods) ?? "";
-        return raw.Split(';', ',').Select(part => part.Trim()).Where(trimmed => trimmed.Length > 0).ToList();
+        var raw = _store.GetValue((HandlerJumpSettings s) => s.CustomDispatchMethods);
+        return raw?.Split(';', ',').Select(part => part.Trim()).Where(trimmed => trimmed.Length > 0).ToList();
     }
 
     public IReadOnlyList<(string DispatchInterface, string HandlerInterface, string MethodName)> GetCustomFrameworkEntries()
     {
-        var raw = _store.GetValue((HandlerJumpSettings s) => s.CustomFrameworkEntries) ?? "";
+        var raw = _store.GetValue((HandlerJumpSettings s) => s.CustomFrameworkEntries);
         var result = new List<(string, string, string)>();
-        foreach (var line in raw.Split('\n', '\r'))
+        foreach (var line in raw?.Split('\n', '\r') ?? Array.Empty<string>())
         {
             var trimmed = line.Trim();
             if (trimmed.Length == 0 || trimmed.StartsWith("#", StringComparison.Ordinal))
