@@ -54,7 +54,7 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
 
     public override bool IsAvailable(IUserDataHolder cache)
     {
-        var classDecl = _provider.GetSelectedElement<IClassDeclaration>(true, true);
+        var classDecl = _provider.GetSelectedElement<IClassDeclaration>();
         if (classDecl?.IsValid() != true)
             return false;
 
@@ -68,14 +68,14 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
         if (_targets.Count == 0)
             return false;
 
-        if (_messageType != null)
-        {
-            var sites = navService.FindDispatchSites(_messageType, _provider.Solution);
-            _dispatchSites = sites
-                .Where(n => n.IsValid())
-                .Select(n => (n, DispatchSiteLabel(n)))
-                .ToList();
-        }
+        if (_messageType == null)
+            return true;
+
+        var sites = navService.FindDispatchSites(_messageType, _provider.Solution);
+        _dispatchSites = sites
+            .Where(n => n.IsValid())
+            .Select(n => (n, DispatchSiteLabel(n)))
+            .ToList();
 
         return true;
     }
@@ -132,7 +132,10 @@ public sealed class HandlerClassNavigationContextAction : ContextActionBase
     {
         private readonly ITypeElement _target;
 
-        public NavAction(ITypeElement target) => _target = target;
+        public NavAction(ITypeElement target)
+        {
+            _target = target;
+        }
 
         public string Text => $"Go to {_target.ShortName}";
 

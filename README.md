@@ -24,11 +24,15 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Cloud Handler Navigation (Azure Service Bus / AWS SQS)** — When a dispatch call passes a string topic or queue name as its first argument and the project references `Azure.Messaging.ServiceBus`, `AWSSDK.SQS`, or `MassTransit.AmazonSQS`, the popup shows a **Cloud Handlers** sub-menu listing every class annotated with `[Topic("…")]`, `[Queue("…")]`, `[ServiceBusTrigger("…")]`, `[SqsTrigger("…")]`, or equivalent attribute whose value matches the dispatched string. Parameter-level trigger attributes (Azure Functions style) are also matched.
 - **Saga Navigation (MassTransit)** — The popup includes a **Sagas** sub-menu listing both plain sagas (classes implementing `ISaga` + `IAmStartedByMessages<T>` or `IHandleMessages<T>`) and state machine sagas (`MassTransitStateMachine<TState>` subclasses) where the state machine declares an `Event<TMessage>` field matching the dispatched message type.
 - **Pipeline Behaviors Navigation** — The popup includes a **Pipeline Behaviors** sub-menu listing every `IPipelineBehavior<TRequest, TResponse>` implementation (MediatR) and Wolverine middleware (`IWolverineExtension`, `[MiddlewarePolicy]`). Open-generic cross-cutting behaviors are matched using module-scope filtering: only behaviors from projects reachable from the message type's project are shown, eliminating false positives from unrelated domain modules.
-- **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). Click the hint to navigate directly.
+- **Handler Count Inlay Hints** — A dimmed inline hint appears next to every dispatch call showing the handler and validator count plus the response type (e.g. `// 2 handlers · 1 validator → OrderResult`). When no test class is found for the message type or its handlers, `· no tests` is appended (e.g. `// 1 handler · no tests`). Click the hint to navigate directly.
 - **Response Type Preview** — The inlay hint resolves and displays the response type with full generic arguments (e.g. `→ IReadOnlyList<OrderDto>`).
 - **"No handler" Inline Warning** — When a dispatch call has no registered handler, the hint turns into a warning-coloured `// no handler` annotation so the gap is immediately visible.
 - **No-Handler Gutter Warning** — A yellow warning gutter icon appears next to any dispatch call whose message type has no handler, with the tooltip *"No handler found for 'MessageTypeName'"*.
+- **Multiple-Handlers Gutter Warning** — A yellow warning gutter icon appears next to any non-notification dispatch call that resolves to more than one handler, with the tooltip *"X handlers found for 'MessageTypeName' — expected exactly one"*. Fan-out publish calls are excluded because multiple notification handlers are intentional.
 - **"Create handler" Quick-Fix** — `Alt+Enter` on the warning icon scaffolds the missing handler class at the bottom of the current file using the correct interface and method signature for the detected framework.
+- **"Create validator" Quick-Fix** — when a dispatch call has handlers but no FluentValidation validator, a gutter icon appears (only when FluentValidation is referenced). `Alt+Enter` scaffolds a minimal `AbstractValidator<T>` subclass at the bottom of the current file.
+- **Validator Reverse Navigation** — `AbstractValidator<T>` and `IValidator<T>` class declarations now receive a navigation gutter icon. Click to open a bulb menu with *"Go to MessageTypeName"* at the top and a *"Dispatch sites"* sub-menu listing every call site that dispatches the validated message type.
+- **Cascading Rename** — When you rename a message type (e.g. `CreateOrderCommand → PlaceOrderCommand`), HandlerJump automatically offers to co-rename matching handler, validator, and test classes in the same rename dialog. New names are derived automatically (`CreateOrderCommandHandler → PlaceOrderCommandHandler`, `CreateOrderCommandValidator → PlaceOrderCommandValidator`).
 - **Gutter Icon on Message Types** — A gutter icon is rendered on every `class` or `record` used as a CQRS message. Click to open a popup with **Handlers**, **Validators**, and **Dispatch Sites**.
 - **Dispatch Sites Sub-Menu** — The `Alt+Enter` popup on both handler classes and message types includes a *Dispatch sites* entry listing every call site that dispatches the message.
 - **FluentValidation Integration** — Automatically attaches matching `AbstractValidator<T>` and `IValidator<T>` classes to the same navigation popup.
@@ -37,6 +41,7 @@ Jump straight from `Send()`, `Publish()`, or `InvokeAsync()` calls to their hand
 - **Zero-Overhead Detection** — Framework-specific providers only activate when the corresponding assembly is referenced by the project. Projects that don't use any supported framework pay zero analysis cost.
 - **Framework-Agnostic Fallback** — Works out of the box with custom in-house `ICommandHandler<T>` / `IQueryHandler<T>` dispatchers without requiring any third-party library.
 - **Dead Handler Warning** — A yellow gutter icon flags any handler class whose message type is never dispatched in production code (dispatch calls only in test projects are still flagged). `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadHandler` comment.
+- **Dead Message Warning** — The symmetric counterpart: a yellow gutter icon appears on any message `class` or `record` that has at least one handler but no production dispatch call sites, with the tooltip *"'MessageTypeName' is never dispatched in production code"*. `Alt+Enter` offers a *Suppress* quick-fix that inserts a `// HandlerJump disable DeadMessage` comment.
 - **Context Actions** — `Alt+Enter` on a dispatch call or handler class to trigger navigation without needing to click the gutter icon.
 - **Dependency Graph Tool Window** — a dedicated *HandlerJump* panel (bottom bar) renders the dependency graph as a colour-coded HTML flow diagram. Each message appears as a horizontal chain: `[Message] → [Pipeline Behaviors…] → [Handlers / Consumers / Sagas]`. Validators are listed in a separate *validates:* row below the chain.
 - **Alt+Enter Preview Flow** — `Alt+Enter` on any dispatch call includes *"Preview dependency flow for 'X'…"* at the top of the popup. One click opens the tool window and renders only that message's pipeline — no manual export step.
@@ -93,7 +98,7 @@ await _sender.Send(cmd)         public class CreateOrderHandler
 | `CustomCqrsFallbackProvider` | Heuristic method-name matching for custom dispatchers |
 | `TestClassFinder` | Finds `*Tests` / `*Spec` classes named after the message or its handler |
 
-The `MessageNavigationService` wires all providers together, deduplicates results, sorts production targets ahead of test projects, and caches results by PSI node identity so repeated lookups (daemon inlay hint + context-action `IsAvailable`) are instant.
+The `MessageNavigationService` wires all providers together, deduplicates results, sorts production targets ahead of test projects, and caches results by PSI node identity so repeated lookups (daemon inlay hint + context-action `IsAvailable`) are instant. The cache is invalidated on every PSI change via `ChangeManager`, ensuring that adding or removing a handler in another file is reflected in gutter icons without reopening the project.
 
 ### Context Actions
 
@@ -129,8 +134,11 @@ Open **Settings / Preferences → Tools → HandlerJump** to configure the plugi
 | Verbosity | Example |
 | :--- | :--- |
 | **Full** *(default)* | `// 2 handlers · 1 validator → OrderResult` |
+| **Full (no tests)** | `// 1 handler · no tests` |
 | **Count only** | `// 3` |
 | **Off** | *(no hint shown)* |
+
+In Full verbosity, `· no tests` is appended when `TestClassFinder` finds no `*Tests` / `*Spec` class named after the message type or any of its handlers.
 
 ### Custom Dispatch Methods
 
@@ -222,6 +230,7 @@ HandlerJump/
 │   │   │   ├── DeadHandler/                       # Dead-handler warning, gutter mark, suppress fix
 │   │   │   ├── Export/                            # Dependency graph: exporter, watcher, context action
 │   │   │   ├── Hints/                             # Daemon stage, inlay hints, gutter highlightings
+│   │   │   ├── MultipleHandlers/                  # Multiple-handlers gutter warning
 │   │   │   ├── Navigation/                        # Context actions (Alt+Enter)
 │   │   │   ├── NoHandler/                         # No-handler gutter warning, Create handler quick-fix
 │   │   │   └── Providers/                         # Framework-specific navigation providers

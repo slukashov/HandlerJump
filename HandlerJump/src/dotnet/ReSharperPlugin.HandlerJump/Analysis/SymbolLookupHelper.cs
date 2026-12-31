@@ -61,25 +61,22 @@ internal static class SymbolLookupHelper
             foreach (var extra in extraScopes)
                 candidates.AddRange(extra.GetPossibleInheritors(shortName));
 
-            foreach (var candidate in candidates)
+            foreach (var candidate in candidates.Where(candidate => seen.Add(candidate.GetClrName().FullName)))
             {
-                if (!seen.Add(candidate.GetClrName().FullName))
+                if (candidate is not IClass cls)
                     continue;
 
-                if (candidate is IClass cls)
-                {
-                    var matches = matchOpenGenericApplicable
-                        ? ImplementsWithFirstTypeArgOrOpenGeneric(cls, genericInterface, messageType)
-                        : ImplementsWithFirstTypeArg(cls, genericInterface, messageType);
+                var matches = matchOpenGenericApplicable
+                    ? ImplementsWithFirstTypeArgOrOpenGeneric(cls, genericInterface, messageType)
+                    : ImplementsWithFirstTypeArg(cls, genericInterface, messageType);
 
-                    if (!cls.IsAbstract && matches)
-                        yield return cls;
+                if (!cls.IsAbstract && matches)
+                    yield return cls;
 
-                    // Expand further: find classes that inherit from this candidate.
-                    // Uses candidate's short name — may have false positives from
-                    // unrelated same-named types, but ImplementsWithFirstTypeArg filters them.
-                    queue.Enqueue(candidate.ShortName);
-                }
+                // Expand further: find classes that inherit from this candidate.
+                // Uses candidate's short name — may have false positives from
+                // unrelated same-named types, but ImplementsWithFirstTypeArg filters them.
+                queue.Enqueue(candidate.ShortName);
             }
         }
     }
@@ -122,12 +119,11 @@ internal static class SymbolLookupHelper
             // IMPORTANT: subst[domain[0]] gives the INTERFACE's type parameter (no constraints).
             // Use cls.TypeParameters[0] instead — that is the CLASS's declared parameter,
             // which carries the actual "where TRequest : IMyConstraint" constraints.
-            if (firstArgElem is ITypeParameter)
-            {
-                var classParam = cls.TypeParameters.Count > 0 ? cls.TypeParameters[0] : (ITypeParameter)firstArgElem;
-                if (TypeParameterApplicableToMessage(classParam, messageType))
-                    return true;
-            }
+            if (firstArgElem is not ITypeParameter elem)
+                continue;
+            var classParam = cls.TypeParametersCount > 0 ? cls.TypeParameters[0] : elem;
+            if (TypeParameterApplicableToMessage(classParam, messageType))
+                return true;
         }
         return false;
     }
@@ -177,7 +173,7 @@ internal static class SymbolLookupHelper
         // Check every supertype of messageType.
         foreach (var superType in messageType.GetAllSuperTypes())
         {
-            if (superType is not IDeclaredType declaredSuper)
+            if (superType is not { } declaredSuper)
                 continue;
             var superElem = declaredSuper.GetTypeElement();
             if (superElem == null)

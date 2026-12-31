@@ -42,7 +42,7 @@ public sealed class CustomCqrsFallbackProvider : IMessageNavigationProvider
             return false;
 
         if (!FrameworkDescriptors.HeuristicDispatchMethodNames.Contains(method.ShortName, StringComparer.Ordinal) &&
-            !_settings.GetCustomDispatchMethods().Contains(method.ShortName, StringComparer.Ordinal))
+            !(_settings.GetCustomDispatchMethods() ?? Array.Empty<string>()).Contains(method.ShortName, StringComparer.Ordinal))
             return false;
 
         var args = invocation.Arguments;

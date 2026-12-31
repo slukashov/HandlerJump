@@ -15,7 +15,7 @@ internal static class HandlerScaffoldBuilder
         new RebusScaffoldStrategy(),
         new ParamoreBrighterScaffoldStrategy(),
         new WolverineScaffoldStrategy(),
-        new CortexMediatorScaffoldStrategy(),
+        new CortexMediatorScaffoldStrategy()
     ];
 
     private static readonly Dictionary<string, IHandlerScaffoldStrategy> _handlerScaffoldStrategies = BuildIndex();
@@ -31,10 +31,8 @@ internal static class HandlerScaffoldBuilder
     }
 
     // Used by unit tests (no PSI dependency).
-    internal static string Build(string messageTypeName, string frameworkMarker)
-    {
-        return _handlerScaffoldStrategies.GetValueOrDefault(frameworkMarker, _fallback).Build(messageTypeName);
-    }
+    internal static string Build(string messageTypeName, string frameworkMarker) =>
+        _handlerScaffoldStrategies.GetValueOrDefault(frameworkMarker, _fallback).Build(messageTypeName);
 
     // Used by CreateHandlerQuickFix; predicate keeps this method PSI-free.
     internal static string Build(string messageTypeName, Func<string, bool> isAssemblyReferenced)

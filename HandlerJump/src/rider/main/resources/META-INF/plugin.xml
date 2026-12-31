@@ -105,6 +105,7 @@
     <toolWindow id="HandlerJump"
                 anchor="bottom"
                 icon="/icons/pluginIcon.svg"
+                doNotActivateOnStart="false"
                 factoryClass="io.github.slukashov.handlerjump.HandlerJumpToolWindowFactory"/>
   </extensions>
 

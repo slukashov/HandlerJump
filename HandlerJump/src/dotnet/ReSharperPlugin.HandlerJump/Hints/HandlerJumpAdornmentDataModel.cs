@@ -41,8 +41,7 @@ public sealed class HandlerJumpAdornmentDataModel : IAdornmentDataModel
             null,
             AdornmentFlags.IsNavigable | AdornmentFlags.IsCtrlNotRequiredForNavigation,
             AdornmentPlacement.DefaultAfterPrevChar,
-            PushToHintMode.Always,
-            AdornmentKind.Default);
+            PushToHintMode.Always);
     }
 
     public void ExecuteNavigation(PopupWindowContextSource? popupWindowContextSource)
@@ -61,9 +60,8 @@ public sealed class HandlerJumpAdornmentDataModel : IAdornmentDataModel
                     return;
 
                 // Prefer a handler/consumer; fall back to the first target.
-                var best = targets.FirstOrDefault(t =>
-                               t.Kind is TargetKind.Handler or TargetKind.Consumer)
-                           ?? targets[0];
+                var best = targets.FirstOrDefault(target => target.Kind is TargetKind.Handler or TargetKind.Consumer) ??
+                           targets[0];
 
                 var decls = best.Target.GetDeclarations();
                 if (decls.Count > 0)

@@ -49,7 +49,7 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
 
     public override bool IsAvailable(IUserDataHolder cache)
     {
-        var invocation = _provider.GetSelectedElement<IInvocationExpression>(true, true);
+        var invocation = _provider.GetSelectedElement<IInvocationExpression>();
         if (invocation?.IsValid() != true)
             return false;
 
@@ -129,7 +129,10 @@ public sealed class DispatchCallNavigationContextAction : ContextActionBase
     {
         private readonly NavigationTarget _target;
 
-        public NavAction(NavigationTarget target) => _target = target;
+        public NavAction(NavigationTarget target)
+        {
+            _target = target;
+        }
 
         public string Text => $"Go to {_target.DisplayLabel}";
 

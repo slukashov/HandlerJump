@@ -47,7 +47,7 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
 
     public override bool IsAvailable(IUserDataHolder cache)
     {
-        var classDecl = _provider.GetSelectedElement<IClassDeclaration>(true, true);
+        var classDecl = _provider.GetSelectedElement<IClassDeclaration>();
         if (classDecl?.IsValid() != true)
             return false;
 
@@ -70,8 +70,8 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
 
         var sites = navService.FindDispatchSites(_messageTypeElement, _provider.Solution);
         _dispatchSites = sites
-            .Where(n => n.IsValid())
-            .Select(n => (n, DispatchSiteLabel(n)))
+            .Where(expression => expression.IsValid())
+            .Select(expression => (n: expression, DispatchSiteLabel(expression)))
             .ToList();
 
         return true;
@@ -82,7 +82,7 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
         if (_targets == null || _messageTypeElement == null)
             yield break;
 
-        foreach (var target in _targets.Where(t => t.Kind != TargetKind.Test))
+        foreach (var target in _targets.Where(target => target.Kind != TargetKind.Test))
         {
             yield return new IntentionAction(
                 new NavAction(target.Target),
@@ -91,7 +91,7 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
                 BulbMenuAnchors.PermanentItem);
         }
 
-        foreach (var test in _targets.Where(t => t.Kind == TargetKind.Test))
+        foreach (var test in _targets.Where(target => target.Kind == TargetKind.Test))
         {
             yield return new IntentionAction(
                 new NavAction(test.Target),
@@ -100,16 +100,16 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
                 new InvisibleAnchor(_testsSubmenuAnchor));
         }
 
-        if (_dispatchSites is { Count: > 0 })
+        if (_dispatchSites is not { Count: > 0 })
+            yield break;
+
+        foreach (var (node, label) in _dispatchSites)
         {
-            foreach (var (node, label) in _dispatchSites)
-            {
-                yield return new IntentionAction(
-                    new NavToNodeAction(node, label),
-                    new RichText(label),
-                    CodeInsightsThemedIcons.InsightNavigate.Id,
-                    new InvisibleAnchor(_dispatchSitesAnchor));
-            }
+            yield return new IntentionAction(
+                new NavToNodeAction(node, label),
+                new RichText(label),
+                CodeInsightsThemedIcons.InsightNavigate.Id,
+                new InvisibleAnchor(_dispatchSitesAnchor));
         }
     }
 
@@ -120,16 +120,17 @@ public sealed class MessageTypeNavigationContextAction : ContextActionBase
     {
         var method = node.GetContainingNode<ITypeMemberDeclaration>();
         var file = node.GetSourceFile()?.DisplayName ?? string.Empty;
-        if (method != null)
-            return $"{method.DeclaredName} ({file})";
-        return file;
+        return method != null ? $"{method.DeclaredName} ({file})" : file;
     }
 
     private sealed class NavAction : IBulbAction
     {
         private readonly ITypeElement _target;
 
-        public NavAction(ITypeElement target) => _target = target;
+        public NavAction(ITypeElement target)
+        {
+            _target = target;
+        }
 
         public string Text => $"Go to {_target.ShortName}";
 
