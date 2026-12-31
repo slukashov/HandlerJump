@@ -22,7 +22,7 @@ namespace ReSharperPlugin.HandlerJump.Providers;
 [SolutionComponent(Instantiation.DemandAnyThreadSafe)]
 public sealed class AttributeHandlerProvider
 {
-    private static readonly string[] AssemblyMarkers =
+    private static readonly string[] _assemblyMarkers =
     {
         "Azure.Messaging.ServiceBus",
         "AWSSDK.SQS",
@@ -30,14 +30,14 @@ public sealed class AttributeHandlerProvider
     };
 
     // Handler class name suffixes used to narrow the solution-wide scan.
-    private static readonly string[] HandlerSuffixes =
+    private static readonly string[] _handlerSuffixes =
     {
         "Handler", "Consumer", "Processor", "Worker",
         "Subscriber", "Listener", "Function", "Receiver"
     };
 
     // Normalized attribute short names (without the "Attribute" suffix) that carry a topic/queue value.
-    private static readonly HashSet<string> TopicOrQueueAttributeNames = new(StringComparer.Ordinal)
+    private static readonly HashSet<string> _topicOrQueueAttributeNames = new(StringComparer.Ordinal)
     {
         "Topic",
         "Queue",
@@ -49,7 +49,7 @@ public sealed class AttributeHandlerProvider
     };
 
     // Dispatch method names whose first string argument is treated as the topic/queue key.
-    private static readonly HashSet<string> DispatchMethodNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _dispatchMethodNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Send", "SendAsync",
         "Publish", "PublishAsync",
@@ -62,12 +62,12 @@ public sealed class AttributeHandlerProvider
     private readonly ConcurrentDictionary<IPsiModule, bool> _activeCache = new();
 
     public bool IsActiveForProject(IPsiModule module)
-        => _activeCache.GetOrAdd(module, m =>
-            AssemblyMarkers.Any(marker => SymbolLookupHelper.IsAssemblyReferenced(m, marker)));
+        => _activeCache.GetOrAdd(module, psiModule =>
+            _assemblyMarkers.Any(marker => SymbolLookupHelper.IsAssemblyReferenced(psiModule, marker)));
 
     // Extracts the topic/queue string key from a dispatch call invocation.
     // Accepts string literals and nameof() expressions (PSI folds both to a constant string value).
-    public bool TryExtractDispatchKey(IInvocationExpression invocation, out string? key)
+    public static bool TryExtractDispatchKey(IInvocationExpression invocation, out string? key)
     {
         key = null;
 
@@ -82,14 +82,14 @@ public sealed class AttributeHandlerProvider
         if (resolved.DeclaredElement is not IMethod method)
             return false;
 
-        if (!DispatchMethodNames.Contains(method.ShortName))
+        if (!_dispatchMethodNames.Contains(method.ShortName))
             return false;
 
         // Look for a non-empty string-constant argument (any position).
         // Using 'is { } expr' guards against null before accessing the ConstantValue struct.
         foreach (var arg in invocation.Arguments)
         {
-            if (arg.Value is { } expr && expr.ConstantValue.Value is string strValue && strValue.Length > 0)
+            if (arg.Value is { } expr && expr.ConstantValue.StringValue is { Length: > 0 } strValue)
             {
                 key = strValue;
                 return true;
@@ -106,7 +106,7 @@ public sealed class AttributeHandlerProvider
     {
         foreach (var shortName in scope.GetAllShortNames())
         {
-            if (!HandlerSuffixes.Any(suffix => shortName.EndsWith(suffix, StringComparison.Ordinal)))
+            if (!_handlerSuffixes.Any(suffix => shortName.EndsWith(suffix, StringComparison.Ordinal)))
                 continue;
 
             foreach (var element in scope.GetElementsByShortName(shortName))
@@ -136,10 +136,9 @@ public sealed class AttributeHandlerProvider
             if (HasMatchingAttribute(method, key))
                 return true;
 
-            foreach (var param in method.Parameters)
+            if (method.Parameters.Any(param => HasMatchingAttribute(param, key)))
             {
-                if (HasMatchingAttribute(param, key))
-                    return true;
+                return true;
             }
         }
 
@@ -155,12 +154,11 @@ public sealed class AttributeHandlerProvider
                 ? shortName.Substring(0, shortName.Length - "Attribute".Length)
                 : shortName;
 
-            if (!TopicOrQueueAttributeNames.Contains(normalized))
+            if (!_topicOrQueueAttributeNames.Contains(normalized))
                 continue;
 
             var firstParam = attr.PositionParameter(0);
-            if (firstParam.IsConstant &&
-                firstParam.ConstantValue.Value is string attrValue &&
+            if (firstParam is { IsConstant: true, ConstantValue.StringValue: { } attrValue } &&
                 string.Equals(attrValue, key, StringComparison.Ordinal))
                 return true;
         }

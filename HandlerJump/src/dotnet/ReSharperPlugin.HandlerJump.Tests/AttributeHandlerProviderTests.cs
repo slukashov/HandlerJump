@@ -28,9 +28,9 @@ public class AttributeHandlerProviderTests
     [Test]
     public void TargetKind_CloudMessageHandler_IsOrderedBetweenConsumerAndSaga()
     {
-        var consumer      = (int)TargetKind.Consumer;
-        var cloudHandler  = (int)TargetKind.CloudMessageHandler;
-        var saga          = (int)TargetKind.Saga;
+        var consumer = (int)TargetKind.Consumer;
+        var cloudHandler = (int)TargetKind.CloudMessageHandler;
+        var saga = (int)TargetKind.Saga;
 
         Assert.That(cloudHandler, Is.GreaterThan(consumer),
             "CloudMessageHandler must appear after Consumer in the enum");
@@ -40,12 +40,12 @@ public class AttributeHandlerProviderTests
 
     // ── Attribute name normalisation ─────────────────────────────────────────
 
-    [TestCase("TopicAttribute",           ExpectedResult = "Topic")]
-    [TestCase("QueueAttribute",           ExpectedResult = "Queue")]
-    [TestCase("ServiceBusTrigger",        ExpectedResult = "ServiceBusTrigger")]
-    [TestCase("SqsTriggerAttribute",      ExpectedResult = "SqsTrigger")]
-    [TestCase("QueueTriggerAttribute",    ExpectedResult = "QueueTrigger")]
-    [TestCase("SqsMessageAttribute",      ExpectedResult = "SqsMessage")]
+    [TestCase("TopicAttribute", ExpectedResult = "Topic")]
+    [TestCase("QueueAttribute", ExpectedResult = "Queue")]
+    [TestCase("ServiceBusTrigger", ExpectedResult = "ServiceBusTrigger")]
+    [TestCase("SqsTriggerAttribute", ExpectedResult = "SqsTrigger")]
+    [TestCase("QueueTriggerAttribute", ExpectedResult = "QueueTrigger")]
+    [TestCase("SqsMessageAttribute", ExpectedResult = "SqsMessage")]
     public string AttributeShortName_Normalisation(string raw)
     {
         const string suffix = "Attribute";

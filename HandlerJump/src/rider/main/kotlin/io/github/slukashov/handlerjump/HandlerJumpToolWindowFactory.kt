@@ -24,6 +24,9 @@ import javax.swing.JEditorPane
 import javax.swing.JPanel
 
 class HandlerJumpToolWindowFactory : ToolWindowFactory {
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun isApplicable(project: Project): Boolean = true
+
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
         val panel = HandlerJumpGraphPanel.getInstance(project)
         val flowPanel = FlowPanel(panel)

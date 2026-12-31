@@ -25,8 +25,8 @@ public sealed class HandlerJumpSettings
     public HintVerbosity HintVerbosity { get; set; }
 
     [SettingsEntry("", "Custom dispatch method names (semicolon-separated, e.g. Send;Dispatch)")]
-    public string CustomDispatchMethods { get; set; }
+    public string? CustomDispatchMethods { get; set; }
 
     [SettingsEntry("", "Custom framework entries (one per line: DispatchInterface|HandlerInterface|MethodName)")]
-    public string CustomFrameworkEntries { get; set; }
+    public string? CustomFrameworkEntries { get; set; }
 }

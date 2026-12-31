@@ -84,12 +84,12 @@ public sealed class UserDefinedFrameworkProvider : IMessageNavigationProvider
             {
                 foreach (var implementor in SymbolLookupHelper.FindImplementors(scope, handlerType, messageType, messageType.Module))
                 {
-                    if (implementor is not IClass cls || cls.IsAbstract)
+                    if (implementor is not { } || implementor.IsAbstract)
                         continue;
 
-                    var clrName = cls.GetClrName().FullName;
+                    var clrName = implementor.GetClrName().FullName;
                     if (seen.Add(clrName))
-                        yield return new NavigationTarget(cls, TargetKind.Handler, SymbolLookupHelper.FormatLabel(cls));
+                        yield return new NavigationTarget(implementor, TargetKind.Handler, SymbolLookupHelper.FormatLabel(implementor));
                 }
             }
         }

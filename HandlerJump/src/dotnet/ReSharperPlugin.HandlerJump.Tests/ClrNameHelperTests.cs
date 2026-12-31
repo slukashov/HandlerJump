@@ -18,10 +18,7 @@ public class ClrNameHelperTests
     }
 
     [Test]
-    public void ClrNamesMatch_NonGenericExactMatch_ReturnsTrue()
-    {
-        Assert.That(ClrNameHelper.ClrNamesMatch("MyHandler", "MyHandler"), Is.True);
-    }
+    public void ClrNamesMatch_NonGenericExactMatch_ReturnsTrue() => Assert.That(ClrNameHelper.ClrNamesMatch("MyHandler", "MyHandler"), Is.True);
 
     // ── Arity-stripped matches ────────────────────────────────────────────────
 
@@ -77,16 +74,10 @@ public class ClrNameHelperTests
     }
 
     [Test]
-    public void ClrNamesMatch_EmptyActual_NonEmptyDescriptor_ReturnsFalse()
-    {
-        Assert.That(ClrNameHelper.ClrNamesMatch("", "MediatR.IRequestHandler`1"), Is.False);
-    }
+    public void ClrNamesMatch_EmptyActual_NonEmptyDescriptor_ReturnsFalse() => Assert.That(ClrNameHelper.ClrNamesMatch("", "MediatR.IRequestHandler`1"), Is.False);
 
     [Test]
-    public void ClrNamesMatch_BothEmpty_ReturnsTrue()
-    {
-        Assert.That(ClrNameHelper.ClrNamesMatch("", ""), Is.True);
-    }
+    public void ClrNamesMatch_BothEmpty_ReturnsTrue() => Assert.That(ClrNameHelper.ClrNamesMatch("", ""), Is.True);
 
     // ── Backtick in namespace (edge case) ────────────────────────────────────
 

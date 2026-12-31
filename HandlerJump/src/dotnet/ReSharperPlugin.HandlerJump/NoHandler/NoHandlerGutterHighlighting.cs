@@ -9,7 +9,7 @@ using JetBrains.TextControl.DocumentMarkup;
 namespace ReSharperPlugin.HandlerJump.NoHandler;
 
 [RegisterHighlighter(
-    NoHandlerGutterHighlighting.AttributeId,
+    ATTRIBUTE_ID,
     GroupId = "HandlerJump",
     Layer = HighlighterLayer.SYNTAX,
     GutterMarkType = typeof(NoHandlerGutterMarkType),
@@ -17,12 +17,12 @@ namespace ReSharperPlugin.HandlerJump.NoHandler;
 [StaticSeverityHighlighting(
     Severity.WARNING,
     typeof(HighlightingGroupIds.GutterMarks),
-    AttributeId = NoHandlerGutterHighlighting.AttributeId,
+    AttributeId = ATTRIBUTE_ID,
     OverlapResolve = OverlapResolveKind.NONE,
     ShowToolTipInStatusBar = false)]
 public sealed class NoHandlerGutterHighlighting : IHighlighting
 {
-    public const string AttributeId = "HandlerJump.NoHandler";
+    private const string ATTRIBUTE_ID = "HandlerJump.NoHandler";
 
     public ITreeNodePointer<IInvocationExpression> InvocationPointer { get; }
     public string MessageTypeName { get; }
